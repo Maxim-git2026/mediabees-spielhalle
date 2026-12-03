@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.32.0
+Stable tag: 2.32.1
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,9 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.32.1 – 03.12.2026 =
+* BOOM 2026: Texte überarbeitet (Starttext, Gegenstände, Tipps in der Gegner-Akte, Sprüche). Neuer Todes-Spruch „DU BIST TOT! (peinlich)“.
 
 = 2.32.0 – 03.12.2026 =
 * BOOM 2026: Neuer Grubenplan (Karte) mit Tab oder M, am Handy über den Karten-Knopf oben rechts. Er zeigt nur, was du schon gesehen hast, dazu Wespen, Gegenstände, Geheimnisse und Zeit.

@@ -95,7 +95,7 @@
         g.font = '900 ' + Math.round(Math.min(26, cssW / 14)) + 'px Poppins, sans-serif'; g.fillStyle = '#FDC506';
         g.fillText('Bitte quer drehen ↻', cx, cy + h * 0.75 + 20, cssW - 30);
         g.font = '600 14px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.75)';
-        g.fillText('BOOM spielt sich nur im Querformat.', cx, cy + h * 0.75 + 52, cssW - 30);
+        g.fillText('BOOM 2026 spielt sich nur im Querformat.', cx, cy + h * 0.75 + 52, cssW - 30);
       }
       function stopLoop() { st.on = false; cancelAnimationFrame(raf); held = {}; joy = null; look = null; releaseMouse(); au.stop(); }
 

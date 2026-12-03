@@ -145,8 +145,8 @@
   }
 
   /* ------------------------------------------------------------------ Sprüche */
-  var QUIPS_KILL = ['Sauber, Kumpel!', 'Glück auf!', 'Ab in die Grube!', 'Schicht im Schacht!', 'Das war’s mit Summen.', 'Platz da, Kumpel kommt!', 'Wachs on, Wachs off.', 'Feierabend für dich!', 'Sprücheklopfer wär stolz!', 'Die Maschine nickt anerkennend.'];
+  var QUIPS_KILL = ['Sauber, Kumpel!', 'Glück auf!', 'Ab in die Grube!', 'Schicht im Schacht!', 'Das war’s mit Summen.', 'Platz da, Kumpel kommt!', 'Wachs on, Wachs off.', 'Feierabend für dich!'];
   var QUIPS_MULTI = ['Doppelstich!', 'Zwei auf einen Streich!', 'Gemischtes Doppel!'];
   var QUIPS_MASS = ['Wespen-Grillfest!', 'Massenkarambolage!', 'Großreinemachen!'];
   var QUIPS_HURT = ['Aua!', 'Das gibt ’nen Stich.', 'Nicht ins Gesicht!'];
-  var QUIPS_DEAD = ['SCHICHT IM SCHACHT!', 'Kumpel, das war nix.', 'Ab in die Waschkaue.'];
+  var QUIPS_DEAD = ['SCHICHT IM SCHACHT!', 'Kumpel, das war nix.', 'DU BIST TOT! (peinlich)'];

@@ -607,8 +607,6 @@
         g.textAlign = 'center'; g.textBaseline = 'middle';
         g.font = '900 ' + Math.round(40 * u) + 'px Poppins, sans-serif'; g.lineWidth = 8; g.strokeStyle = '#120806';
         g.strokeText(st.deadLine, cssW / 2, vh * 0.4, cssW - 30); g.fillStyle = '#FDC506'; g.fillText(st.deadLine, cssW / 2, vh * 0.4, cssW - 30);
-        g.font = '700 ' + Math.round(15 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#F2E9D0';
-        g.fillText('Die Wespen feiern. Noch eine Schicht?', cssW / 2, vh * 0.4 + 40 * u, cssW - 30);
         g.globalAlpha = 1;
       }
 

@@ -44,7 +44,7 @@
     A: { spr: 'sta50', msg: 'Stachel-Kiste', ammo: ['sta', 50] },
     c: { spr: 'pol4', msg: 'Pollenladungen', ammo: ['pol', 4] },
     C: { spr: 'pol20', msg: 'Schachtel Pollenladungen', ammo: ['pol', 20] },
-    F: { spr: 'flinteItem', msg: 'Die Pollenflinte! Jetzt wird’s laut.', weapon: 2, ammo: ['pol', 8] },
+    F: { spr: 'flinteItem', msg: 'Pollenflinte!', weapon: 2, ammo: ['pol', 8] },
     G: { spr: 'stachler', msg: 'Stachler aufgehoben', weapon: 1, ammo: ['sta', 5] },
     h: { spr: 'tropfen', msg: 'Honigtropfen', hp: [1, 200], bonus: true },
     j: { spr: 'glas', msg: 'Honigglas', hp: [10, 100] },
@@ -54,7 +54,7 @@
     z: { spr: 'berserk', msg: 'BERSERKER-HONIG! Fäuste raus!', berserk: true, hp: [100, 100] },
     y: { spr: 'lampe', msg: 'Helmlampe! Jetzt siehst du was.', lamp: true },
     r: { spr: 'marke', msg: 'Rote Grubenmarke', key: 'red' },
-    q: { spr: 'curry', msg: 'Currywurst Pommes Schranke! Sauber.', hp: [50, 200], pts: 500 }
+    q: { spr: 'curry', msg: 'Currywurst Pommes Schranke!', hp: [50, 200], pts: 500 }
   };
   /* Feste Dinge: blockieren den Weg oder leuchten */
   var DECOR = { i: { spr: 'stempel', block: true, r: 0.22 }, n: { spr: 'lore', block: true, r: 0.42 }, o: { spr: 'fass', block: true, r: 0.3, barrel: true }, l: { spr: 'licht', block: false, light: true, hang: true } };
@@ -155,10 +155,10 @@
   var AKTE = [
     { key: 'wespe', type: 1, name: 'Wespe', threat: 2, text: 'Fußvolk der Gelb-Schwarz AG. Schnell, nervig und sticht zu, sobald sie dich erreicht.', tip: 'Rückwärts laufen und mit dem Stachler draufhalten. Die Faust geht auch, kostet aber Nerven.' },
     { key: 'wach', type: 2, name: 'Wach-Wespe', threat: 2, text: 'Der Werkschutz der AG, mit eigenem Stachler. Schießt lieber aus sicherer Entfernung.', tip: 'Hinter Ecken in Deckung gehen. Lässt beim Zerplatzen ihren Stachler fallen, also Munition!' },
-    { key: 'flinte', type: 3, name: 'Flinten-Wespe', threat: 3, text: 'Vorarbeiterin mit Pollenflinte. Aus der Nähe richtig unangenehm.', tip: 'Abstand halten und zuerst erledigen. Danach gehört die Pollenflinte dir.' },
+    { key: 'flinte', type: 3, name: 'Flinten-Wespe', threat: 3, text: 'Vorarbeiterin mit Pollenflinte. Aus der Nähe richtig unangenehm.', tip: 'Abstand halten und zuerst erledigen.' },
     { key: 'feuer', type: 4, name: 'Feuerwespe', threat: 3, text: 'Heißblütig und zäh. Wirft Feuerbälle, die man zum Glück kommen sieht.', tip: 'Seitlich ausweichen, dann zurückschießen. Braucht ein paar Treffer mehr.' },
-    { key: 'kami', type: 5, name: 'Kamikaze-Wespe', threat: 4, text: 'Trägt Dynamit und hat nichts zu verlieren. Piept immer schneller, je näher sie kommt.', tip: 'Aus der Ferne abschießen! Ihre Explosion erwischt auch andere Wespen in der Nähe.' },
-    { key: 'milbe', type: 6, name: 'Varroa-Milbe', threat: 1, text: 'Kleiner Plagegeist, kommt nie allein. Krabbelt gern im Dunkeln herum.', tip: 'Die Pollenflinte erwischt mehrere auf einmal. Und: Helmlampe an!' }
+    { key: 'kami', type: 5, name: 'Kamikaze-Wespe', threat: 4, text: 'Trägt Dynamit und hat nichts zu verlieren. Piept immer schneller, je näher sie kommt.', tip: 'Aus der Ferne abschießen! Ihre Explosion erwischt auch andere Gegner in der Nähe.' },
+    { key: 'milbe', type: 6, name: 'Varroa-Milbe', threat: 1, text: 'Kleiner Plagegeist, kommt nie allein. Krabbelt gern im Dunkeln herum.', tip: 'Eine einzelne ist ungefährlich, mehrere sind eine Qual.' }
   ];
 
   /* Intro (Story vom Nutzer, überarbeitet): s = Stil (head, em, big), sfx = Geräusch beim Erscheinen */
