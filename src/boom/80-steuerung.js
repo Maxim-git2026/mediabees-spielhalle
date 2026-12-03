@@ -74,9 +74,28 @@
         if (!st.on) return;
         var dt = Math.min(0.05, (now - st.last) / 1000);
         st.last = now;
-        if (!st.paused) update(dt);
+        var turn = needTurn();
+        if (!st.paused && !turn) update(dt);
         draw();
+        if (turn) drawTurn();
         raf = requestAnimationFrame(frame);
+      }
+      /* Handy hochkant: Spiel steht still, bis man es quer dreht */
+      function needTurn() { return touchMode && ctx.touch() && window.innerHeight > window.innerWidth * 1.05 && st.phase !== 'tally'; }
+      function drawTurn() {
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.fillStyle = 'rgba(8,6,6,0.92)'; g.fillRect(0, 0, cssW, cssH);
+        var cx = cssW / 2, cy = cssH * 0.42, w = Math.min(70, cssW * 0.18), h = w * 1.7, a = Math.sin(st.titleT * 2.2) * 0.5 - 0.5;
+        st.titleT += 0.016;
+        g.save(); g.translate(cx, cy); g.rotate(a * Math.PI / 2);
+        art.rrect(g, -w / 2, -h / 2, w, h, w * 0.16); g.fillStyle = '#1A1A1A'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#FDC506'; g.stroke();
+        g.fillStyle = '#3A2410'; g.fillRect(-w / 2 + 6, -h / 2 + 10, w - 12, h - 20);
+        g.restore();
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '900 ' + Math.round(Math.min(26, cssW / 14)) + 'px Poppins, sans-serif'; g.fillStyle = '#FDC506';
+        g.fillText('Bitte quer drehen ↻', cx, cy + h * 0.75 + 20, cssW - 30);
+        g.font = '600 14px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.75)';
+        g.fillText('BOOM spielt sich nur im Querformat.', cx, cy + h * 0.75 + 52, cssW - 30);
       }
       function stopLoop() { st.on = false; cancelAnimationFrame(raf); held = {}; joy = null; look = null; releaseMouse(); au.stop(); }
 
@@ -95,6 +114,8 @@
       cv.addEventListener('pointerdown', function (e) {
         if (!st.on || st.paused) return;
         e.preventDefault();
+        if (e.pointerType === 'touch') touchMode = true;
+        if (needTurn()) return;
         if (e.pointerType === 'touch' || e.pointerType === 'pen') touchMode = true; else if (e.pointerType === 'mouse' && !ctx.touch()) touchMode = false;
         var p = local(e);
         if (st.phase === 'title' || st.menuOpen) {
@@ -144,6 +165,7 @@
           joy.dx = Math.abs(dx) < 0.12 ? 0 : dx; joy.dy = Math.abs(dy) < 0.12 ? 0 : dy;
         } else if (kind === 'look' && look) {
           P.a += (p.x - look.x) * 0.0065 * set.sens; look.x = p.x;
+          P.pitch = clamp(P.pitch - (p.y - look.y) * 0.45 * set.sens * (set.invert ? -1 : 1) * (Hv / (cssH - hudH)), -Hv * 0.42, Hv * 0.42); look.y = p.y;
         }
       });
       function pUp(e) {
@@ -228,7 +250,8 @@
             st: st, P: function () { return P; }, L: function () { return L; }, startGame: beginLevel, intro: startGame, fire: fire, useAction: useAction, finishLevel: finishLevel, set: set, unlocked: unlocked,
             tp: function (x, y, a) { P.x = x; P.y = y; if (a !== undefined) P.a = a; }, hold: held,
             give: function () { P.has = [true, true, true]; P.ammo.sta = 200; P.ammo.pol = 50; P.keys.red = true; P.lamp = true; },
-            god: function () { P.hp = 999999; }, drawFace: drawFace, au: au
+            god: function () { P.hp = 999999; }, drawFace: drawFace, au: au,
+            aim: function (f, frac) { var d = Math.hypot(f.x - P.x, f.y - P.y); P.a = Math.atan2(f.y - P.y, f.x - P.x); P.pitch = ((f.z + f.d.h * frac) - 0.5) / d * proj; }
           };
         }
       };

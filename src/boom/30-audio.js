@@ -215,6 +215,7 @@
       die: function () { voice([{ d: 0.26, f0: [260, 235], v: [VOWEL.u, VOWEL.uh], gap: 0.05 }, { d: 0.95, f0: [250, 95], v: [VOWEL.o, VOWEL.u] }], 0.55); noise(0.5, 'lowpass', 600, 100, 0.15, 0.2); },
       bite: function (pan, vol) { noise(0.05, 'highpass', 4000, 3000, 0.2 * vol, 0, pan); },
       lever: function () { tone('square', 120, 90, 0.15, 0.25); noise(0.2, 'lowpass', 900, 200, 0.3); },
+      headshot: function () { tone('triangle', 1760, 1760, 0.08, 0.16); tone('triangle', 2640, 2640, 0.12, 0.12, 0.05); noise(0.06, 'highpass', 5000, 4000, 0.15); },
       menu: function () { tone('square', 440, 440, 0.04, 0.08); },
       type: function () { noise(0.015, 'highpass', 3000 + Math.random() * 1500, 2500, 0.06); },
       select: function () { tone('square', 660, 880, 0.08, 0.1); },

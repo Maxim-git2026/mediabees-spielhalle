@@ -246,6 +246,7 @@
           { t: 'Maus umkehren: ' + (set.invert ? 'An' : 'Aus'), go: function () { set.invert = !set.invert; }, adj: function () { set.invert = !set.invert; } },
           { t: 'Shift: ' + (set.sprint ? 'Sprinten' : 'Langsam gehen'), go: function () { set.sprint = !set.sprint; }, adj: function () { set.sprint = !set.sprint; } },
           { t: 'Kopf wippt beim Laufen: ' + (set.bob ? 'An' : 'Aus'), go: function () { set.bob = !set.bob; }, adj: function () { set.bob = !set.bob; } },
+          { t: 'Auto-Feuer am Handy: ' + (set.autoFire ? 'An' : 'Aus'), go: function () { set.autoFire = !set.autoFire; }, adj: function () { set.autoFire = !set.autoFire; } },
           { t: 'Handy-Knöpfe: ' + (set.joyLeft ? 'Stick links' : 'Stick rechts'), go: function () { set.joyLeft = !set.joyLeft; }, adj: function () { set.joyLeft = !set.joyLeft; } }
         ];
       }
@@ -277,7 +278,7 @@
         au.menu();
       }
       var PAGES = {
-        controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo · Esc: Pause'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen (nach oben/unten zielt das Spiel selbst)', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln'], ['Tipp', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.']],
+        controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo · Esc: Pause'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen und zielen (auch nach oben/unten) · Auto-Feuer schießt, wenn das Fadenkreuz auf einer Wespe liegt', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln'], ['Tipps', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.', 'Auf den Kopf zielen: Kopftreffer machen deutlich mehr Schaden.']],
         credits: [['BOOM 2026', 'Eine MediaBees-Produktion. Glück auf!'], ['Crew', 'Sprücheklopfer · Die Maschine · Allesmacher', 'und der Rest vom Bienenstock'], ['Sound', 'Alle Riffs selbst gebaut, live im Browser erzeugt'], ['Danke', 'an alle Kumpel, die sich in die Zeche trauen']]
       };
       function drawMenu() {

@@ -769,6 +769,7 @@
       die: function () { voice([{ d: 0.26, f0: [260, 235], v: [VOWEL.u, VOWEL.uh], gap: 0.05 }, { d: 0.95, f0: [250, 95], v: [VOWEL.o, VOWEL.u] }], 0.55); noise(0.5, 'lowpass', 600, 100, 0.15, 0.2); },
       bite: function (pan, vol) { noise(0.05, 'highpass', 4000, 3000, 0.2 * vol, 0, pan); },
       lever: function () { tone('square', 120, 90, 0.15, 0.25); noise(0.2, 'lowpass', 900, 200, 0.3); },
+      headshot: function () { tone('triangle', 1760, 1760, 0.08, 0.16); tone('triangle', 2640, 2640, 0.12, 0.12, 0.05); noise(0.06, 'highpass', 5000, 4000, 0.15); },
       menu: function () { tone('square', 440, 440, 0.04, 0.08); },
       type: function () { noise(0.015, 'highpass', 3000 + Math.random() * 1500, 2500, 0.06); },
       select: function () { tone('square', 660, 880, 0.08, 0.1); },
@@ -952,7 +953,7 @@
       var g = cv.getContext('2d');
       var lc = document.createElement('canvas'), lg = lc.getContext('2d');
       var TX = null, SP = null;
-      var set = { sens: 1, invert: false, music: 0.6, sfx: 0.9, joyLeft: true, skin: 'braun', bob: false, sprint: false };
+      var set = { sens: 1, invert: false, music: 0.6, sfx: 0.9, joyLeft: true, skin: 'braun', bob: false, sprint: false, autoFire: true };
       var seen = {}; /* Gegner-Akte: welche Gegner schon begegnet sind (gilt für diesen Besuch) */
       var au = makeAudio(ctx, set);
       var cssW = 0, cssH = 0, dpr = 1, W = 320, Hv = 180, hudH = 60, img = null, buf = null, zbuf = null, proj = 1;
@@ -1192,26 +1193,30 @@
       }
 
       /* ---------------------------------------------------------------- Waffen */
-      function aimSlope() { return touchMode ? null : P.pitch / proj; }
+      function aimSlope() { return P.pitch / proj; }
       /* Treffer entlang eines Strahls: nächster Gegner oder Fass vor der Wand */
       function hitscan(ang, slope, maxD) {
         var dx = Math.cos(ang), dy = Math.sin(ang);
         var w = ray(P.x, P.y, dx, dy);
-        var wallD = Math.min(w.dist, maxD || 99), best = null, bestT = wallD;
+        var wallD = Math.min(w.dist, maxD || 99), best = null, bestT = wallD, bestHead = false;
         function test(o, r, z0, h) {
           var ox = o.x - P.x, oy = o.y - P.y, t = ox * dx + oy * dy;
           if (t <= 0.05 || t >= bestT) return;
           var off = Math.abs(ox * dy - oy * dx);
           if (off > r) return;
+          var head = false;
           if (slope !== null) {
-            var zs = 0.5 + slope * t, tol = 0.1 + 0.04 * t;
+            /* am Handy großzügigere Zielhilfe in der Höhe */
+            var zs = 0.5 + slope * t, tol = touchMode ? 0.24 + 0.06 * t : 0.1 + 0.04 * t;
             if (zs < z0 - tol || zs > z0 + h + tol) return;
+            /* Kopftreffer: oberer Teil des Körpers, nahe der Mitte (nicht bei Milben und Fässern) */
+            head = !!o.type && o.key !== 'milbe' && zs >= z0 + h * 0.58 && zs <= z0 + h + 0.06 && off <= r * 0.7;
           }
-          best = o; bestT = t;
+          best = o; bestT = t; bestHead = head;
         }
         for (var i = 0; i < L.foes.length; i++) { var f = L.foes[i]; if (f.dead || f.state === 'dying') continue; test(f, f.d.r + 0.06, f.z, f.d.h); }
         for (var k = 0; k < L.decor.length; k++) { var o = L.decor[k]; if (o.d.barrel && !o.gone && o.boom < 0) test(o, 0.3, 0, 0.5); }
-        return { obj: best, t: bestT, wall: !best && wallD < (maxD || 99), wx: P.x + dx * (bestT - 0.05), wy: P.y + dy * (bestT - 0.05), z: slope === null ? 0.5 : clamp(0.5 + slope * bestT, 0.05, 0.95) };
+        return { obj: best, head: bestHead, t: bestT, wall: !best && wallD < (maxD || 99), wx: P.x + dx * (bestT - 0.05), wy: P.y + dy * (bestT - 0.05), z: slope === null ? 0.5 : clamp(0.5 + slope * bestT, 0.05, 0.95) };
       }
       function hurt(o, n, src) {
         if (o.d && o.d.barrel !== undefined && o.boom !== undefined && !o.type) { if (o.gone) return; o.hp -= n; if (o.hp <= 0 && o.boom < 0) o.boom = 0.12; return; }
@@ -1232,15 +1237,20 @@
         P.kick = wp === 2 ? 1 : 0.4;
         noiseAlert(wp === 2 ? 14 : 11);
         var slope = aimSlope(), sp = W0.spread * (wp === 1 && P.spreadT > 0 ? 1.8 : (wp === 1 ? 0.3 : 1));
-        var any = false;
+        var any = false, heads = 0;
         for (var k = 0; k < W0.pellets; k++) {
           var a = P.a + (W0.pellets > 1 ? rnd(-sp, sp) : rnd(-sp, sp));
           var sl = slope === null ? null : slope + rnd(-0.02, 0.02) * (wp === 2 ? 1.5 : 0.5);
           var h = hitscan(a, sl);
-          if (h.obj) { hurt(h.obj, irnd(W0.dmin, W0.dmax), P); addFx('spritz', h.wx, h.wy, h.z, 0.24); any = true; }
+          if (h.obj) {
+            var dmg = irnd(W0.dmin, W0.dmax);
+            if (h.head) { dmg = Math.round(dmg * 2.5); heads++; }
+            hurt(h.obj, dmg, P); addFx('spritz', h.wx, h.wy, h.z, 0.24); any = true;
+          }
           else if (h.t < 40) addFx('puff', h.wx, h.wy, h.z, 0.3);
         }
         if (any) P.hits++;
+        if (heads) { au.headshot(); st.headT = 0.6; P.heads = (P.heads || 0) + 1; if (wp !== 2 || heads >= 2) quip(heads >= 3 ? 'KOPFTREFFER ×' + heads + '!' : 'KOPFTREFFER!', '#FF5A4C'); }
         P.spreadT = 0.5;
         if (wp === 2) { /* nachladen sichtbar */ }
       }
@@ -1270,7 +1280,14 @@
         if (n === P.wp && P.lower === 0) return;
         P.want = n; au.menu();
       }
+      /* Auto-Feuer (Handy): liegt das Fadenkreuz auf einem wachen Gegner in Reichweite? */
+      function autoTarget() {
+        st.autoT = 0.08;
+        var h = hitscan(P.a, aimSlope(), P.wp === 0 ? 1.4 : 16);
+        return !!(h.obj && h.obj.type && h.obj.state !== 'idle');
+      }
       function cycleWeapon(dir) {
+        st.wbarT = 2.2; /* Waffenleiste zeigen (nur beim Mausrad bzw. Wechsel-Knopf) */
         for (var k = 1; k <= 3; k++) { var n = (P.want + dir * k + 3) % 3; if (P.has[n] && (n === 0 || P.ammo[WEAPONS[n].ammo] > 0)) { selectWeapon(n); return; } }
       }
       /* Lärm weckt Gegner in der Nähe (über die Wegekarte, also nicht durch Wände) */
@@ -1442,7 +1459,6 @@
         P.bobAmt += ((sp > 0.5 ? 1 : 0) - P.bobAmt) * Math.min(1, dt * 6);
         P.bob += dt * sp * 2.2;
         /* Waffe wechseln (runter, wechseln, hoch) */
-        if (P.want !== st.lastWant) { st.lastWant = P.want; st.wbarT = 1.8; }
         if (st.wbarT > 0) st.wbarT -= dt;
         if (P.want !== P.wp) { P.lower = Math.min(1, P.lower + dt * 5); if (P.lower >= 1) { P.wp = P.want; } }
         else if (P.lower > 0) P.lower = Math.max(0, P.lower - dt * 5);
@@ -1460,7 +1476,8 @@
         if (P.pickT > 0) P.pickT -= dt;
         if (P.rageT > 0) P.rageT -= dt;
         /* Feuern (Maus, Strg oder Touch-Knopf gedrückt halten) */
-        if ((held.mouse || held.ControlLeft || held.ControlRight || held.KeyF || held.touchFire) && !P.dead) { fire(); P.holdT = (P.holdT || 0) + dt; }
+        var auto = touchMode && set.autoFire && !P.dead && P.cool <= 0 && P.lower === 0 && (st.autoT = (st.autoT || 0) - dt) <= 0 && autoTarget();
+        if ((held.mouse || held.ControlLeft || held.ControlRight || held.KeyF || held.touchFire || auto) && !P.dead) { fire(); P.holdT = (P.holdT || 0) + dt; }
         else P.holdT = 0;
         /* Gesicht schaut ab und zu herum */
         P.lookT -= dt;
@@ -1959,6 +1976,7 @@
           { t: 'Maus umkehren: ' + (set.invert ? 'An' : 'Aus'), go: function () { set.invert = !set.invert; }, adj: function () { set.invert = !set.invert; } },
           { t: 'Shift: ' + (set.sprint ? 'Sprinten' : 'Langsam gehen'), go: function () { set.sprint = !set.sprint; }, adj: function () { set.sprint = !set.sprint; } },
           { t: 'Kopf wippt beim Laufen: ' + (set.bob ? 'An' : 'Aus'), go: function () { set.bob = !set.bob; }, adj: function () { set.bob = !set.bob; } },
+          { t: 'Auto-Feuer am Handy: ' + (set.autoFire ? 'An' : 'Aus'), go: function () { set.autoFire = !set.autoFire; }, adj: function () { set.autoFire = !set.autoFire; } },
           { t: 'Handy-Knöpfe: ' + (set.joyLeft ? 'Stick links' : 'Stick rechts'), go: function () { set.joyLeft = !set.joyLeft; }, adj: function () { set.joyLeft = !set.joyLeft; } }
         ];
       }
@@ -1990,7 +2008,7 @@
         au.menu();
       }
       var PAGES = {
-        controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo · Esc: Pause'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen (nach oben/unten zielt das Spiel selbst)', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln'], ['Tipp', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.']],
+        controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo · Esc: Pause'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen und zielen (auch nach oben/unten) · Auto-Feuer schießt, wenn das Fadenkreuz auf einer Wespe liegt', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln'], ['Tipps', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.', 'Auf den Kopf zielen: Kopftreffer machen deutlich mehr Schaden.']],
         credits: [['BOOM 2026', 'Eine MediaBees-Produktion. Glück auf!'], ['Crew', 'Sprücheklopfer · Die Maschine · Allesmacher', 'und der Rest vom Bienenstock'], ['Sound', 'Alle Riffs selbst gebaut, live im Browser erzeugt'], ['Danke', 'an alle Kumpel, die sich in die Zeche trauen']]
       };
       function drawMenu() {
@@ -2326,9 +2344,28 @@
         if (!st.on) return;
         var dt = Math.min(0.05, (now - st.last) / 1000);
         st.last = now;
-        if (!st.paused) update(dt);
+        var turn = needTurn();
+        if (!st.paused && !turn) update(dt);
         draw();
+        if (turn) drawTurn();
         raf = requestAnimationFrame(frame);
+      }
+      /* Handy hochkant: Spiel steht still, bis man es quer dreht */
+      function needTurn() { return touchMode && ctx.touch() && window.innerHeight > window.innerWidth * 1.05 && st.phase !== 'tally'; }
+      function drawTurn() {
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.fillStyle = 'rgba(8,6,6,0.92)'; g.fillRect(0, 0, cssW, cssH);
+        var cx = cssW / 2, cy = cssH * 0.42, w = Math.min(70, cssW * 0.18), h = w * 1.7, a = Math.sin(st.titleT * 2.2) * 0.5 - 0.5;
+        st.titleT += 0.016;
+        g.save(); g.translate(cx, cy); g.rotate(a * Math.PI / 2);
+        art.rrect(g, -w / 2, -h / 2, w, h, w * 0.16); g.fillStyle = '#1A1A1A'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#FDC506'; g.stroke();
+        g.fillStyle = '#3A2410'; g.fillRect(-w / 2 + 6, -h / 2 + 10, w - 12, h - 20);
+        g.restore();
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '900 ' + Math.round(Math.min(26, cssW / 14)) + 'px Poppins, sans-serif'; g.fillStyle = '#FDC506';
+        g.fillText('Bitte quer drehen ↻', cx, cy + h * 0.75 + 20, cssW - 30);
+        g.font = '600 14px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.75)';
+        g.fillText('BOOM spielt sich nur im Querformat.', cx, cy + h * 0.75 + 52, cssW - 30);
       }
       function stopLoop() { st.on = false; cancelAnimationFrame(raf); held = {}; joy = null; look = null; releaseMouse(); au.stop(); }
 
@@ -2347,6 +2384,8 @@
       cv.addEventListener('pointerdown', function (e) {
         if (!st.on || st.paused) return;
         e.preventDefault();
+        if (e.pointerType === 'touch') touchMode = true;
+        if (needTurn()) return;
         if (e.pointerType === 'touch' || e.pointerType === 'pen') touchMode = true; else if (e.pointerType === 'mouse' && !ctx.touch()) touchMode = false;
         var p = local(e);
         if (st.phase === 'title' || st.menuOpen) {
@@ -2396,6 +2435,7 @@
           joy.dx = Math.abs(dx) < 0.12 ? 0 : dx; joy.dy = Math.abs(dy) < 0.12 ? 0 : dy;
         } else if (kind === 'look' && look) {
           P.a += (p.x - look.x) * 0.0065 * set.sens; look.x = p.x;
+          P.pitch = clamp(P.pitch - (p.y - look.y) * 0.45 * set.sens * (set.invert ? -1 : 1) * (Hv / (cssH - hudH)), -Hv * 0.42, Hv * 0.42); look.y = p.y;
         }
       });
       function pUp(e) {
@@ -2480,7 +2520,8 @@
             st: st, P: function () { return P; }, L: function () { return L; }, startGame: beginLevel, intro: startGame, fire: fire, useAction: useAction, finishLevel: finishLevel, set: set, unlocked: unlocked,
             tp: function (x, y, a) { P.x = x; P.y = y; if (a !== undefined) P.a = a; }, hold: held,
             give: function () { P.has = [true, true, true]; P.ammo.sta = 200; P.ammo.pol = 50; P.keys.red = true; P.lamp = true; },
-            god: function () { P.hp = 999999; }, drawFace: drawFace, au: au
+            god: function () { P.hp = 999999; }, drawFace: drawFace, au: au,
+            aim: function (f, frac) { var d = Math.hypot(f.x - P.x, f.y - P.y); P.a = Math.atan2(f.y - P.y, f.x - P.x); P.pitch = ((f.z + f.d.h * frac) - 0.5) / d * proj; }
           };
         }
       };

@@ -23,7 +23,9 @@ Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, rein
 
 = 2.31.0 – 03.12.2026 =
 * BOOM 2026: Neue Gegner-Akte im Pausenmenü (und im Hauptmenü). Jeder Gegner, dem du begegnest, bekommt einen Eintrag mit Bild, Gefahrenstufe, Punkten, Beschreibung und einem Tipp, wie man ihn erledigt.
-* BOOM 2026: Neue Waffenleiste oben rechts. Sie erscheint beim Waffenwechsel und zeigt alle Waffenplätze, noch fehlende mit Fragezeichen. Die Anzeige „Waffen 1 2 3“ in der Statusleiste ist weg.
+* BOOM 2026: Kopftreffer! Wer auf den Kopf zielt, macht 2,5-fachen Schaden, mit „KOPFTREFFER!“ und Pling.
+* BOOM 2026: Neue Waffenleiste oben rechts. Sie erscheint, wenn du mit dem Mausrad (am Handy mit dem Wechsel-Knopf) die Waffe wechselst, und zeigt alle Waffenplätze, noch fehlende mit Fragezeichen. Die Anzeige „Waffen 1 2 3“ in der Statusleiste ist weg.
+* BOOM 2026 am Handy: Im Hochformat steht das Spiel still und bittet ums Querdrehen. Nach oben und unten zielen geht jetzt per Wischen (mit Zielhilfe). Neues Auto-Feuer: schießt von selbst, wenn das Fadenkreuz auf einer Wespe liegt (abschaltbar).
 * BOOM 2026: Pausenmenü und Einstellungen aufgeräumt: Einstellungen → Maus und Tastatur, Audio, Kumpel-Look, Tastenbelegung.
 * BOOM 2026: Neue Stimm-Sounds: ein kurzes „Oof!“ bei Treffern und ein langgezogenes „Uuh-ohhh“ beim Tod.
 * BOOM 2026: Laufen wieder im ursprünglichen Tempo.
