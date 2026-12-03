@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.30.6
+Stable tag: 2.31.0
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,14 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.31.0 – 03.12.2026 =
+* BOOM 2026: Neue Gegner-Akte im Pausenmenü (und im Hauptmenü). Jeder Gegner, dem du begegnest, bekommt einen Eintrag mit Bild, Gefahrenstufe, Punkten, Beschreibung und einem Tipp, wie man ihn erledigt.
+* BOOM 2026: Neue Waffenleiste oben rechts. Sie erscheint beim Waffenwechsel und zeigt alle Waffenplätze, noch fehlende mit Fragezeichen. Die Anzeige „Waffen 1 2 3“ in der Statusleiste ist weg.
+* BOOM 2026: Pausenmenü und Einstellungen aufgeräumt: Einstellungen → Maus und Tastatur, Audio, Kumpel-Look, Tastenbelegung.
+* BOOM 2026: Neue Stimm-Sounds: ein kurzes „Oof!“ bei Treffern und ein langgezogenes „Uuh-ohhh“ beim Tod.
+* BOOM 2026: Laufen wieder im ursprünglichen Tempo.
+* BOOM 2026: Die Anleitung vor dem Start zeigt nur noch die Steuerung, keine Gegnerliste und Punkte mehr.
 
 = 2.30.6 – 26.11.2026 =
 * BOOM 2026: Das Gesicht der Biene ist kinderfreundlicher: entschlossen statt gruselig. Beim Dauerfeuer gibt es jetzt einen Comic-Kampfschrei statt gefletschter Zähne, Bei einer neuen Waffe grinst die Biene breit mit Zähnen und entschlossenem Blick, genau dieses Grinsen zeigt jetzt auch das Vorschaubild.

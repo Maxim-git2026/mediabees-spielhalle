@@ -9,24 +9,16 @@
     ownPause: true,
     startText: 'Die Wespen haben die alte Zeche übernommen. Du fährst als Kumpel mit Grubenhelm ein, mit Faust und Stachler. Die Pollenflinte musst du dir erst holen. Am PC mit Maus und WASD, am Handy quer halten. Ton an für die volle Dröhnung!',
     help: {
-      legendTitle: 'Gegner',
+      legend: [],
       controls: [
         { icons: ['kbd:WASD'], text: 'Laufen und seitlich gehen (Shift = langsam gehen, im Menü auf Sprinten umstellbar)', kb: true },
         { icons: ['kbd:Maus'], text: 'Umsehen und zielen (ins Bild klicken fängt die Maus). Ohne Maus: Pfeiltasten', kb: true },
         { icons: ['kbd:Klick', 'kbd:Strg'], text: 'Schießen', kb: true },
         { icons: ['kbd:E', 'kbd:Leertaste'], text: 'Benutzen: Türen, Schalter, verdächtige Wände', kb: true },
-        { icons: ['kbd:1', 'kbd:3'], text: 'Waffe wählen (auch Mausrad oder Q)', kb: true },
+        { icons: ['kbd:1', 'kbd:3'], text: 'Waffe wählen (auch Mausrad oder Q), oben erscheint dann deine Waffenleiste', kb: true },
         { icons: ['tap'], text: 'Handy quer halten. Links Daumen-Stick zum Laufen, rechts wischen zum Umsehen, roter Knopf schießt, Hand-Knopf benutzt', touch: true },
         { icons: ['kbd:+', 'kbd:−'], text: 'Maus zu schnell oder zu langsam? Im Spiel einfach anpassen', kb: true },
-        { icons: ['kbd:Esc'], text: 'Pausenmenü mit Maus- und Ton-Einstellungen', kb: true }
-      ],
-      legend: [
-        { draw: legendWasp('wespe'), text: 'Wespe: schnell, sticht zu', val: '100' },
-        { draw: legendWasp('wach'), text: 'Wach-Wespe: schießt, lässt Stachler fallen', val: '150' },
-        { draw: legendWasp('flinte'), text: 'Flinten-Wespe: lässt die Pollenflinte fallen', val: '250' },
-        { draw: legendWasp('feuer'), text: 'Feuerwespe: wirft Feuerbälle', val: '300' },
-        { draw: legendWasp('kami'), text: 'Kamikaze-Wespe: piept und explodiert', val: '200' },
-        { draw: function (g, s) { g.scale(s / 64, s / 64); drawMite(g, { wing: 1 }); }, text: 'Varroa-Milbe: krabbelt im Schwarm', val: '50' }
+        { icons: ['kbd:Esc'], text: 'Pause: Einstellungen und Gegner-Akte mit Tipps zu jedem Gegner', kb: true }
       ]
     },
     cta: { path: 'kontakt/', text: 'Auch eure Website braucht mal ordentlich Wumms? Sprich uns an.' },
@@ -46,6 +38,7 @@
       var lc = document.createElement('canvas'), lg = lc.getContext('2d');
       var TX = null, SP = null;
       var set = { sens: 1, invert: false, music: 0.6, sfx: 0.9, joyLeft: true, skin: 'braun', bob: false, sprint: false };
+      var seen = {}; /* Gegner-Akte: welche Gegner schon begegnet sind (gilt für diesen Besuch) */
       var au = makeAudio(ctx, set);
       var cssW = 0, cssH = 0, dpr = 1, W = 320, Hv = 180, hudH = 60, img = null, buf = null, zbuf = null, proj = 1;
       var raf = 0, held = {}, selfUnlock = false, locked = false, touchMode = false;
@@ -249,7 +242,7 @@
         P.hurtT = Math.min(1, 0.35 + n / 30);
         P.painFace = 0.5; P.ouch = n >= 20;
         if (fromX !== undefined) { var rel = angNorm(Math.atan2(fromY - P.y, fromX - P.x) - P.a); P.hurtDir = rel; P.look = clamp(rel * 1.5, -1, 1); P.lookT = 1; }
-        au.hurt();
+        au.hurt(n >= 20);
         if (n >= 15 && !ctx.reduce) ctx.fx.shake(0.18, 5);
         if (P.hp <= 0) { P.hp = 0; die(); }
         else if (n >= 25 && Math.random() < 0.4) quip(pick(QUIPS_HURT), '#FF7A6B');

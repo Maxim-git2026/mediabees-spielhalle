@@ -94,6 +94,34 @@
       freqs.forEach(function (f) { [-8, 8].forEach(function (d) { var o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(lp); o.start(t); o.stop(t + dur + 0.05); }); });
       lp.connect(gn); gn.connect(A.amb);
     }
+    /* Comic-Stimme: Sägezahn mit Vibrato durch drei Formant-Filter (Vokale), Tonhöhe gleitet.
+       parts: [{ d: Dauer, f0: [Start, Ende], v: [[F1, F2, F3] Start, ... Ende] }] – eigene Synthese, keine Aufnahme */
+    var VOWEL = { u: [300, 870, 2240], o: [470, 840, 2400], uh: [640, 1190, 2390], a: [750, 1220, 2600], oo: [350, 700, 2300] };
+    function voice(parts, vol, delay) {
+      var a = get(); if (!a) return;
+      var ac = a.ac, t = ac.currentTime + (delay || 0), dest = out(0);
+      parts.forEach(function (pt) {
+        var src = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), mix = ac.createGain();
+        src.type = 'sawtooth'; src.frequency.setValueAtTime(pt.f0[0], t); src.frequency.exponentialRampToValueAtTime(pt.f0[1], t + pt.d);
+        lfo.frequency.value = 6; lg.gain.value = pt.f0[0] * 0.025; lfo.connect(lg); lg.connect(src.frequency);
+        mix.gain.setValueAtTime(0.0001, t); mix.gain.exponentialRampToValueAtTime(vol, t + 0.03); mix.gain.setValueAtTime(vol, t + pt.d * 0.7); mix.gain.exponentialRampToValueAtTime(0.0001, t + pt.d);
+        [0, 1, 2].forEach(function (k) {
+          var bp = ac.createBiquadFilter(), fg = ac.createGain();
+          bp.type = 'bandpass'; bp.Q.value = k === 0 ? 7 : 10;
+          bp.frequency.setValueAtTime(pt.v[0][k], t); bp.frequency.linearRampToValueAtTime(pt.v[1][k], t + pt.d);
+          fg.gain.value = [1.6, 1, 0.45][k];
+          src.connect(bp); bp.connect(fg); fg.connect(mix);
+        });
+        /* etwas Atem dazu */
+        var ns = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();
+        ns.buffer = a.noise; nf.type = 'bandpass'; nf.frequency.value = pt.v[0][1]; nf.Q.value = 1.5;
+        ng.gain.setValueAtTime(vol * 0.25, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + pt.d);
+        ns.connect(nf); nf.connect(ng); ng.connect(dest);
+        mix.connect(dest);
+        src.start(t); lfo.start(t); ns.start(t, Math.random()); src.stop(t + pt.d + 0.05); lfo.stop(t + pt.d + 0.05); ns.stop(t + pt.d + 0.05);
+        t += pt.d + (pt.gap || 0);
+      });
+    }
     function bass(t, f, dur, vol, dest) { var ac = A.ac, o = ac.createOscillator(), lp = ac.createBiquadFilter(), gn = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = f / 2; lp.type = 'lowpass'; lp.frequency.value = 380; gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(lp); lp.connect(gn); gn.connect(dest); o.start(t); o.stop(t + dur + 0.05); }
 
     /* Eigene Riffs (Tiefe E-Stimmung). e = gedämpftes E, Großbuchstaben = Powerchords */
@@ -180,9 +208,11 @@
       boom: function (pan, vol) { noise(1.0, 'lowpass', 1500, 60, 0.9 * vol, 0, pan); tone('sine', 70, 28, 0.7, 0.6 * vol, 0, pan); },
       beep: function (pan, vol) { tone('square', 1900, 1900, 0.05, 0.12 * vol, 0, pan); },
       scream: function (pan, vol) { tone('sawtooth', 950, 320, 1.1, 0.12 * vol, 0, pan); tone('sawtooth', 960, 330, 1.1, 0.08 * vol, 0.02, pan); },
-      hurt: function () { tone('square', 230, 110, 0.16, 0.22); noise(0.08, 'lowpass', 700, 200, 0.18); },
+      /* „Oof!“ bei Treffern, bei großen Treffern ein lauteres „Uargh“ */
+      hurt: function (big) { noise(0.05, 'lowpass', 900, 300, 0.2); voice(big ? [{ d: 0.32, f0: [190, 120], v: [VOWEL.a, VOWEL.uh] }] : [{ d: 0.2, f0: [210, 140], v: [VOWEL.oo, VOWEL.o] }], big ? 0.5 : 0.42); },
       heart: function () { tone('sine', 62, 40, 0.12, 0.35); tone('sine', 58, 38, 0.12, 0.3, 0.2); },
-      die: function () { tone('sawtooth', 320, 40, 1.3, 0.25); noise(0.6, 'lowpass', 900, 100, 0.3); },
+      /* Tod: ein langgezogenes „Uuh-ohhhh“, das nach unten wegsackt */
+      die: function () { voice([{ d: 0.26, f0: [260, 235], v: [VOWEL.u, VOWEL.uh], gap: 0.05 }, { d: 0.95, f0: [250, 95], v: [VOWEL.o, VOWEL.u] }], 0.55); noise(0.5, 'lowpass', 600, 100, 0.15, 0.2); },
       bite: function (pan, vol) { noise(0.05, 'highpass', 4000, 3000, 0.2 * vol, 0, pan); },
       lever: function () { tone('square', 120, 90, 0.15, 0.25); noise(0.2, 'lowpass', 900, 200, 0.3); },
       menu: function () { tone('square', 440, 440, 0.04, 0.08); },

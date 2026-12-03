@@ -150,6 +150,16 @@
   };
   var LEVELS = [LEVEL1];
 
+  /* Gegner-Akte (im Pausenmenü, wie ein Bordcomputer): Einträge erscheinen, sobald man einem Gegner begegnet ist */
+  var AKTE = [
+    { key: 'wespe', type: 1, name: 'Wespe', threat: 2, text: 'Fußvolk der Gelb-Schwarz AG. Schnell, nervig und sticht zu, sobald sie dich erreicht.', tip: 'Rückwärts laufen und mit dem Stachler draufhalten. Die Faust geht auch, kostet aber Nerven.' },
+    { key: 'wach', type: 2, name: 'Wach-Wespe', threat: 2, text: 'Der Werkschutz der AG, mit eigenem Stachler. Schießt lieber aus sicherer Entfernung.', tip: 'Hinter Ecken in Deckung gehen. Lässt beim Zerplatzen ihren Stachler fallen, also Munition!' },
+    { key: 'flinte', type: 3, name: 'Flinten-Wespe', threat: 3, text: 'Vorarbeiterin mit Pollenflinte. Aus der Nähe richtig unangenehm.', tip: 'Abstand halten und zuerst erledigen. Danach gehört die Pollenflinte dir.' },
+    { key: 'feuer', type: 4, name: 'Feuerwespe', threat: 3, text: 'Heißblütig und zäh. Wirft Feuerbälle, die man zum Glück kommen sieht.', tip: 'Seitlich ausweichen, dann zurückschießen. Braucht ein paar Treffer mehr.' },
+    { key: 'kami', type: 5, name: 'Kamikaze-Wespe', threat: 4, text: 'Trägt Dynamit und hat nichts zu verlieren. Piept immer schneller, je näher sie kommt.', tip: 'Aus der Ferne abschießen! Ihre Explosion erwischt auch andere Wespen in der Nähe.' },
+    { key: 'milbe', type: 6, name: 'Varroa-Milbe', threat: 1, text: 'Kleiner Plagegeist, kommt nie allein. Krabbelt gern im Dunkeln herum.', tip: 'Die Pollenflinte erwischt mehrere auf einmal. Und: Helmlampe an!' }
+  ];
+
   /* Intro (Story vom Nutzer, überarbeitet): s = Stil (head, em, big), sfx = Geräusch beim Erscheinen */
   var STORY = [
     { t: 'Ruhrgebiet, 2026.', s: 'head' },

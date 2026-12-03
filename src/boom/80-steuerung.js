@@ -165,7 +165,7 @@
 
       function key(e) {
         var c = e.code, k = e.key;
-        if (st.menuOpen && (k === 'Escape' || k === 'Backspace')) { resume(); return true; }
+        if (st.menuOpen && (k === 'Escape' || k === 'Backspace')) { if ((st.stack || []).length) back(); else resume(); return true; }
         if (st.phase === 'title' || st.menuOpen) {
           var n = menuItems().length;
           if (c === 'ArrowUp' || c === 'KeyW') { st.sel = (st.sel - 1 + n) % n; au.menu(); return true; }
@@ -228,7 +228,7 @@
             st: st, P: function () { return P; }, L: function () { return L; }, startGame: beginLevel, intro: startGame, fire: fire, useAction: useAction, finishLevel: finishLevel, set: set, unlocked: unlocked,
             tp: function (x, y, a) { P.x = x; P.y = y; if (a !== undefined) P.a = a; }, hold: held,
             give: function () { P.has = [true, true, true]; P.ammo.sta = 200; P.ammo.pol = 50; P.keys.red = true; P.lamp = true; },
-            god: function () { P.hp = 999999; }, drawFace: drawFace
+            god: function () { P.hp = 999999; }, drawFace: drawFace, au: au
           };
         }
       };

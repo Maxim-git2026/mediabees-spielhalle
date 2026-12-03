@@ -2,7 +2,7 @@
 
 WordPress-Plugin „MediaBees Spielhalle“ (früher „MediaBees Arcade (404)“, Ordner und IDs unverändert) für mediabees.de (WordPress + Elementor Pro).
 Es ersetzt die 404-Seite durch eine kleine Spielhalle mit Top-10-Ranglisten wie am Automaten
-und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.30.6**.
+und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.31.0**.
 
 ## Regeln für die Zusammenarbeit (wichtig)
 - **Immer auf Deutsch antworten**, auch Zwischenmeldungen.
@@ -105,7 +105,9 @@ Gestrichen: Bubble Ball, Schach.
 - **Story/Intro (2.30.4):** Idee vom Nutzer (letzter Steiger, wacht nach Nickerchen auf, Geräusch). Regierung/Gewerkschaften als Bösewichte bewusst NICHT (heikel auf Firmenseite im Revier) → erfundener Konzern „Gelb-Schwarz AG“, der in Wahrheit aus Wespen besteht. Text in `STORY` (`00-kopf.js`), Phase `intro` (`startGame` → Intro, `beginLevel` = Sohle starten), Schreibmaschine `INTRO_RATE` 38 Zeichen/s, Pause je Absatz, Geräusche per `sfx`. `_debug().startGame` überspringt das Intro, `_debug().intro(diff)` zeigt es.
 - **Feinschliff (2.30.5):** Nutzer: „ICH LIEBS“, Sohle 1 genau richtig schwer für den Anfang. Rennen 5,8 Felder/s (vorher 3,9), Shift = gehen 2,8; Option `set.sprint` (Shift = Sprinten, normal 3,4). Kopfwippen der Kamera aus (Übelkeit), Option `set.bob`, Waffe wippt weiter. Intro schneller (`INTRO_RATE` 70). Am Handy heißt es „Wisch-Tempo“ (gleiche `set.sens`). Hände/Waffen-Grafik könnte schöner werden, Nutzer weiß aber nicht, wie er dazu Feedback gibt → später Vorschläge zeigen.
 - **Kindgerecht (2.30.6):** Nutzer fand das grimmige Gesicht zu gruselig (auch Kinder spielen) → Gesicht entschlossen statt furchteinflößend: weniger steile Brauen, Augen offener, Dauerfeuer = Comic-Kampfschrei (offener Mund, eine Zahnreihe) statt gefletschter Zähne, Neue Waffe = breites Grinsen mit Zähnen + Augenbrauen nach unten (wie Dauerfeuer), genau dieses Grinsen ist auch das Kachel-Vorschaubild (Wunsch des Nutzers). Künftig alles in BOOM kindgerecht halten (kein Blut, keine Horror-Fratzen).
-- **Sohle 2:** nächste Woche (Nutzer). Vorher wieder Brainstorming.
+- **Feedback 2 (2.31.0):** Gegner-Akte (Idee vom Nutzer, wie der Bordcomputer bei Serious Sam): `AKTE` in `00-kopf.js` (Name, Gefahr 1–5, Text, Tipp; Punkte aus `FOES`), Einträge erscheinen über `seen[key]` (`spot()` beim Wecken), Meldung „Neu in der Gegner-Akte“. Texte darf der Nutzer noch umschreiben. Anleitung vor dem Start ohne Gegnerliste/Punkte (`legend: []`, Kern blendet den Block dann aus, Klasse `is-single`). Waffenleiste oben rechts (`drawWeaponBar`, `st.wbarT` 1,8 s nach Wechsel, alle `WEAPONS`, fehlende mit „?“) statt „Waffen 1 2 3“ im HUD. Menüs mit Untermenüs (`go()`/`back()` mit `st.stack`): Einstellungen → Maus und Tastatur (`ctrlRows`), Audio (`audioRows`), Kumpel-Look, Tastenbelegung; gleiche Inhalte im Pausenmenü (`drawBody`). Stimm-Sounds per Formant-Synthese (`voice`, `VOWEL`): Treffer „Oof“, Tod „Uuh-ohhh“ (keine Aufnahmen aus Roblox/Serious Sam/Street Fighter, Copyright). Laufen zurück auf 3,9 (Shift 2,1; Sprint-Modus 2,6/3,9), 5,8 war dem Nutzer zu schnell.
+- **Hände/Waffen-Grafik:** Nutzer will Varianten sehen, bevor etwas eingebaut wird → auf einer Testseite zeichnen, Screenshots nebeneinander schicken.
+- **Sohle 2:** als Nächstes. Vorher wieder Brainstorming.
 - **Schwierigkeit:** Nutzer: „Steiger ist richtig schön schwer“ → so lassen.
 - **Maus:** Spielerin fand sie zu schnell → Grund-Tempo 0,0012 rad/px (vorher 0,0022), Pitch 0,18, Touch-Drehen 0,0065. Im Spiel + / − ändert `set.sens` (0,2–3).
 - **Level** als Textraster in `00-kopf.js` (`LEVEL1.map`/`zone`), Generator mit Prüfung (Erreichbarkeit, roter Ausgang) im Scratchpad `boom/map.py`. Wichtig: Gegenstand vor einer Geheimwand darf den Weg nicht blockieren.

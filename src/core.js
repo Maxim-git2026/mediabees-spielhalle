@@ -501,13 +501,14 @@
           (touch.length ? '<span class="mb4-help-icons is-tap">' + touch.map(iconHTML).join(sep) + '</span>' : '');
         html += '<li class="' + cls + '">' + icons + '<span class="mb4-help-txt">' + esc(c.text) + '</span></li>';
       });
-      html += '</ul></div><div><p class="mb4-help-h">' + esc(h.legendTitle || 'Punkte') + '</p><ul class="mb4-help-list">';
+      if ((h.legend || []).length) html += '</ul></div><div><p class="mb4-help-h">' + esc(h.legendTitle || 'Punkte') + '</p><ul class="mb4-help-list">';
       (h.legend || []).forEach(function (l, i) {
         html += '<li><span class="mb4-help-icons" data-sprite="' + i + '"></span><span class="mb4-help-txt">' + esc(l.text) + '</span>' + (l.val ? '<span class="mb4-help-val' + (l.minus ? ' is-minus' : '') + '">' + esc(l.val) + '</span>' : '') + '</li>';
       });
       html += '</ul></div>';
       helpBoxes.forEach(function (box) {
         box.innerHTML = html;
+        box.classList.toggle('is-single', !(h.legend || []).length);
         Array.prototype.forEach.call(box.querySelectorAll('[data-sprite]'), function (span) {
           var l = h.legend[+span.getAttribute('data-sprite')];
           if (l.svg) { span.innerHTML = '<span class="mb4-sprite">' + l.svg + '</span>'; return; }

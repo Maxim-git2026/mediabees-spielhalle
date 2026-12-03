@@ -24,7 +24,7 @@
         drawHud();
         /* Meldungen oben links (Pixel-Schrift wie früher) */
         var s = Math.max(2, Math.round(cssW / 400));
-        var maxC = Math.max(12, Math.floor((cssW - 20) / (4 * s))), line = 0;
+        var maxC = Math.max(12, Math.floor((cssW * (st.wbarT > 0 ? 0.48 : 0.9) - 20) / (4 * s))), line = 0;
         st.msg.forEach(function (m) {
           g.globalAlpha = clamp(3 - m.t, 0, 1);
           var words = String(m.text).split(' '), rows = [], cur = '';
@@ -46,7 +46,37 @@
           g.fillStyle = 'rgba(0,0,0,0.6)'; art.rrect(g, cssW / 2 - tw / 2, vh - 44, tw, 28, 14); g.fill();
           g.fillStyle = '#FDC506'; g.fillText(hint, cssW / 2, vh - 30);
         }
+        if (st.wbarT > 0 && !P.dead) drawWeaponBar();
         if (P.dead) drawDeadText();
+      }
+      /* Waffenleiste oben: erscheint beim Wechseln, zeigt alle Plätze (es kommen weitere Waffen dazu) */
+      function weaponIcon(i, cx, cy, s, on) {
+        g.save(); g.translate(cx, cy); g.scale(s, s);
+        g.fillStyle = on ? '#FDC506' : '#C9CED6'; g.strokeStyle = '#111'; g.lineWidth = 1.5;
+        if (i === 0) { g.beginPath(); g.ellipse(0, 0, 9, 7.5, -0.3, 0, TAU); g.fill(); g.stroke(); g.fillStyle = 'rgba(0,0,0,0.25)'; for (var k = 0; k < 3; k++) g.fillRect(-6 + k * 4, -6, 2.5, 4); }
+        else if (i === 1) { art.rrect(g, -11, -6, 20, 7, 2); g.fill(); g.stroke(); art.rrect(g, 2, -1, 6, 10, 2); g.fill(); g.stroke(); g.fillStyle = '#111'; g.fillRect(-13, -4, 3, 3); }
+        else { art.rrect(g, -16, -5, 22, 3.6, 1.5); g.fill(); g.stroke(); art.rrect(g, -16, -1.4, 22, 3.6, 1.5); g.fill(); g.stroke(); g.fillStyle = on ? '#B87A20' : '#8A7A6A'; g.beginPath(); g.moveTo(5, -5); g.lineTo(16, -3); g.lineTo(16, 6); g.lineTo(5, 3); g.closePath(); g.fill(); g.stroke(); }
+        g.restore();
+      }
+      function drawWeaponBar() {
+        var n = WEAPONS.length, a = Math.min(1, st.wbarT / 0.4), sw = Math.min(100, (cssW * 0.5) / n), sh = Math.min(58, Math.max(44, sw * 0.6)), x0 = cssW - n * sw - (touchMode ? 52 : 8), y0 = 8;
+        g.save(); g.globalAlpha = a;
+        WEAPONS.forEach(function (wp, i) {
+          var x = x0 + i * sw, has = P.has[i], cur = P.want === i;
+          g.fillStyle = cur ? 'rgba(253,197,6,0.22)' : 'rgba(10,8,6,0.7)'; art.rrect(g, x + 3, y0, sw - 6, sh, 8); g.fill();
+          g.lineWidth = cur ? 2.5 : 1.2; g.strokeStyle = cur ? '#FDC506' : 'rgba(255,255,255,0.18)'; g.stroke();
+          g.textAlign = 'left'; g.textBaseline = 'top'; g.font = '800 11px Poppins, sans-serif'; g.fillStyle = cur ? '#FDC506' : 'rgba(233,223,200,0.6)'; g.fillText(String(i + 1), x + 9, y0 + 5);
+          if (has) {
+            weaponIcon(i, x + sw / 2, y0 + sh * 0.42, sh / 34, cur);
+            g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = (cur ? '800 ' : '600 ') + Math.round(Math.min(12, sw / 9)) + 'px Poppins, sans-serif';
+            g.fillStyle = cur ? '#FFFFFF' : 'rgba(233,223,200,0.75)';
+            var am = wp.ammo ? ' · ' + P.ammo[wp.ammo] : '';
+            g.fillText(wp.name + am, x + sw / 2, y0 + sh - 7, sw - 10);
+          } else {
+            g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 18px Poppins, sans-serif'; g.fillStyle = 'rgba(233,223,200,0.25)'; g.fillText('?', x + sw / 2, y0 + sh / 2);
+          }
+        });
+        g.restore();
       }
 
       /* ---------------------------------------------------------------- Statusleiste */
@@ -60,7 +90,7 @@
         g.fillStyle = '#141619'; g.fillRect(0, y, cssW, h);
         g.fillStyle = '#FDC506'; g.fillRect(0, y, cssW, 2);
         var narrow = cssW < 560;
-        var cols = narrow ? [['muni', 0.22], ['leben', 0.24], ['face', 0.2], ['panzer', 0.22], ['marken', 0.12]] : [['muni', 0.15], ['leben', 0.15], ['waffen', 0.12], ['face', 0.12], ['panzer', 0.15], ['marken', 0.08], ['vorrat', 0.23]];
+        var cols = narrow ? [['muni', 0.22], ['leben', 0.24], ['face', 0.2], ['panzer', 0.22], ['marken', 0.12]] : [['muni', 0.16], ['leben', 0.18], ['face', 0.14], ['panzer', 0.18], ['marken', 0.1], ['vorrat', 0.24]];
         var x = 0, big = Math.max(2, Math.floor(h * 0.48 / 5)), sm = Math.max(1, Math.floor(h * 0.16 / 5));
         st.hudWeapons = null;
         cols.forEach(function (c) {
@@ -86,7 +116,6 @@
             g.fillStyle = '#0D0E10'; g.fillRect(x + 6, y + 7, w - 12, h - 13);
             var hurt = P.hp > 80 ? 0 : P.hp > 60 ? 1 : P.hp > 40 ? 2 : P.hp > 20 ? 3 : 4;
             drawFace(g, cx, y + h * 0.56, Math.min((w - 14) / 42, (h - 10) / 46), { look: P.painFace > 0 ? clamp(P.hurtDir * 1.5, -1, 1) : P.look, hurt: hurt, pain: P.painFace > 0, ouch: P.ouch, grin: P.grin > 0, rage: P.rageT > 0 && P.painFace <= 0 && P.grin <= 0, dead: P.dead, smirk: P.smirk > 0, skin: set.skin, rampage: P.holdT > 2 && P.painFace <= 0 && P.grin <= 0 });
-            if (narrow) st.hudWeapons = { x: x, y: y, w: w, h: h };
           } else if (k === 'marken') {
             var r = Math.min(w * 0.22, h * 0.17);
             g.beginPath(); g.arc(cx, y + h * 0.42, r, 0, TAU); g.fillStyle = P.keys.red ? '#E5322D' : '#2A2E33'; g.fill(); g.lineWidth = 2; g.strokeStyle = P.keys.red ? '#FFD7D2' : '#4A4E54'; g.stroke();
@@ -167,40 +196,68 @@
         g.fillStyle = '#E5322D'; g.fillText('2026', cx + size * 1.2, cy + size * 0.5);
         g.restore();
       }
+      /* Menü-Navigation mit Untermenüs: go() merkt sich, woher man kommt, back() geht zurück */
+      function go(m, sel) { (st.stack = st.stack || []).push({ m: st.menu, sel: st.sel }); st.menu = m; st.sel = sel || 0; }
       function menuItems() {
         var m = st.menu;
-        if (m === 'main') return [{ t: 'Neues Spiel', go: function () { st.menu = 'diff'; st.sel = 1; } }, { t: 'Level-Code eingeben', go: function () { st.menu = 'code'; st.sel = 0; st.codeMsg = ''; showCodeInput(true); } }, { t: 'Steuerung', go: function () { st.menu = 'controls'; st.sel = 0; } }, { t: 'Einstellungen', go: function () { st.menu = 'settings'; st.sel = 0; } }, { t: 'Kumpel-Look', go: function () { st.menu = 'skin'; st.sel = 0; } }, { t: 'Mitwirkende', go: function () { st.menu = 'credits'; st.sel = 0; } }];
+        if (m === 'main') return [
+          { t: 'Neues Spiel', go: function () { go('diff', 1); } },
+          { t: 'Level-Code eingeben', go: function () { go('code'); st.codeMsg = ''; showCodeInput(true); } },
+          { t: 'Einstellungen', go: function () { go('settings'); } },
+          { t: 'Gegner-Akte', go: function () { go('akte'); } },
+          { t: 'Mitwirkende', go: function () { go('credits'); } }
+        ];
         if (m === 'diff') {
           var l = DIFFS.map(function (d, i) { return { t: d.name, sub: d.sub, go: function () { startGame(i); } }; });
           if (!unlocked.malocher) l.pop();
           l.push({ t: 'Zurück', go: back });
           return l;
         }
-        if (m === 'pause') return [{ t: 'Weiter', go: resume }].concat(settingRows(false)).concat([skinRow(), { t: 'Hauptmenü (Runde abbrechen)', go: toTitle }]);
-        if (m === 'settings') return settingRows().concat([{ t: 'Zurück', go: back }]);
+        if (m === 'pause') return [{ t: 'Weiter', go: resume }, { t: 'Einstellungen', go: function () { go('settings'); } }, { t: 'Gegner-Akte', go: function () { go('akte'); } }, { t: 'Hauptmenü (Runde abbrechen)', go: toTitle }];
+        if (m === 'settings') return [
+          { t: touchMode ? 'Steuerung' : 'Maus und Tastatur', sub: touchMode ? 'Wisch-Tempo, Knöpfe, Laufen' : 'Maus-Tempo, Laufen, Kopfwippen', go: function () { go('ctrl'); } },
+          { t: 'Audio', sub: 'Musik und Effekte', go: function () { go('audio'); } },
+          { t: 'Kumpel-Look', sub: 'Hautfarbe der Biene', go: function () { go('skin'); } },
+          { t: 'Tastenbelegung', sub: 'Welche Taste macht was', go: function () { go('controls'); } },
+          { t: 'Zurück', go: back }
+        ];
+        if (m === 'ctrl') return ctrlRows().concat([{ t: 'Zurück', go: back }]);
+        if (m === 'audio') return audioRows().concat([{ t: 'Zurück', go: back }]);
         if (m === 'skin') return [skinRow(), { t: 'Zurück', go: back }];
+        if (m === 'akte') {
+          var list = akteList();
+          if (!list.length) return [{ t: 'Zurück', go: back }];
+          st.akteI = clamp(st.akteI || 0, 0, list.length - 1);
+          var step = function (d) { st.akteI = (st.akteI + d + list.length) % list.length; };
+          return [{ t: list[st.akteI].name + ' (' + (st.akteI + 1) + '/' + list.length + ')', go: function () { step(1); }, adj: step }, { t: 'Zurück', go: back }];
+        }
         if (m === 'code') return [{ t: 'Code prüfen', go: checkCode }, { t: 'Zurück', go: function () { showCodeInput(false); back(); } }];
         return [{ t: 'Zurück', go: back }];
       }
+      function akteList() { return AKTE.filter(function (a) { return seen[a.key]; }); }
       function skinRow() {
         var keys = Object.keys(SKINS), names = { braun: 'Braun', honig: 'Honig', hell: 'Hell' };
         var step = function (d) { set.skin = keys[(keys.indexOf(set.skin) + d + keys.length) % keys.length]; };
         return { t: 'Hautfarbe: ' + names[set.skin], go: function () { step(1); }, adj: step };
       }
-      function settingRows() {
+      function ctrlRows() {
         return [
           { t: (touchMode ? 'Wisch-Tempo: ' : 'Maus-Tempo: ') + set.sens.toFixed(1).replace('.', ','), adj: function (d) { set.sens = clamp(Math.round((set.sens + d * 0.1) * 10) / 10, 0.2, 3); } },
+          { t: 'Maus umkehren: ' + (set.invert ? 'An' : 'Aus'), go: function () { set.invert = !set.invert; }, adj: function () { set.invert = !set.invert; } },
           { t: 'Shift: ' + (set.sprint ? 'Sprinten' : 'Langsam gehen'), go: function () { set.sprint = !set.sprint; }, adj: function () { set.sprint = !set.sprint; } },
           { t: 'Kopf wippt beim Laufen: ' + (set.bob ? 'An' : 'Aus'), go: function () { set.bob = !set.bob; }, adj: function () { set.bob = !set.bob; } },
-          { t: 'Maus umkehren: ' + (set.invert ? 'An' : 'Aus'), go: function () { set.invert = !set.invert; }, adj: function () { set.invert = !set.invert; } },
-          { t: 'Musik: ' + bar(set.music), adj: function (d) { set.music = clamp(Math.round((set.music + d * 0.1) * 10) / 10, 0, 1); au.settings(); } },
-          { t: 'Effekte: ' + bar(set.sfx), adj: function (d) { set.sfx = clamp(Math.round((set.sfx + d * 0.1) * 10) / 10, 0, 1); au.settings(); } },
           { t: 'Handy-Knöpfe: ' + (set.joyLeft ? 'Stick links' : 'Stick rechts'), go: function () { set.joyLeft = !set.joyLeft; }, adj: function () { set.joyLeft = !set.joyLeft; } }
+        ];
+      }
+      function audioRows() {
+        return [
+          { t: 'Musik: ' + bar(set.music), adj: function (d) { set.music = clamp(Math.round((set.music + d * 0.1) * 10) / 10, 0, 1); au.settings(); } },
+          { t: 'Effekte: ' + bar(set.sfx), adj: function (d) { set.sfx = clamp(Math.round((set.sfx + d * 0.1) * 10) / 10, 0, 1); au.settings(); au.pickup(); } }
         ];
       }
       function openPause() {
         if (st.phase !== 'play' || P.dead || st.menuOpen) return;
-        st.menuOpen = true; st.menu = 'pause'; st.sel = 0;
+        st.menuOpen = true; st.menu = 'pause'; st.sel = 0; st.stack = [];
         held = {}; joy = null; look = null;
         releaseMouse(); au.menu();
       }
@@ -209,13 +266,18 @@
         lockMouse();
       }
       function toTitle() {
-        st.menuOpen = false; st.phase = 'title'; st.menu = 'main'; st.sel = 0;
+        st.menuOpen = false; st.phase = 'title'; st.menu = 'main'; st.sel = 0; st.stack = [];
         releaseMouse(); au.music('title'); ctx.setScore(0);
       }
       function bar(v) { var n = Math.round(v * 10), s = ''; for (var i = 0; i < 10; i++) s += i < n ? '▮' : '▯'; return s; }
-      function back() { showCodeInput(false); st.menu = 'main'; st.sel = 0; au.menu(); }
+      function back() {
+        showCodeInput(false);
+        var p = (st.stack || []).pop();
+        if (p) { st.menu = p.m; st.sel = p.sel; } else { st.menu = st.menuOpen ? 'pause' : 'main'; st.sel = 0; }
+        au.menu();
+      }
       var PAGES = {
-        controls: [['PC', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo · Esc: Pause'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen (nach oben/unten zielt das Spiel selbst)', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln'], ['Tipp', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.']],
+        controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo · Esc: Pause'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen (nach oben/unten zielt das Spiel selbst)', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln'], ['Tipp', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.']],
         credits: [['BOOM 2026', 'Eine MediaBees-Produktion. Glück auf!'], ['Crew', 'Sprücheklopfer · Die Maschine · Allesmacher', 'und der Rest vom Bienenstock'], ['Sound', 'Alle Riffs selbst gebaut, live im Browser erzeugt'], ['Danke', 'an alle Kumpel, die sich in die Zeche trauen']]
       };
       function drawMenu() {
@@ -227,7 +289,13 @@
         var small = cssH < 420, ls = Math.min(cssW / 6.2, cssH * (small ? 0.16 : 0.2));
         logo(cssW / 2 - ls * 0.15, cssH * (small ? 0.14 : 0.17), ls);
         var m = st.menu, items = menuItems(), u = clamp(cssH / 560, 0.62, 1.15), y0 = cssH * (small ? 0.31 : 0.36);
+        drawBody(m, items, y0, u, m === 'main' || m === 'diff');
+        if (m === 'main') { g.font = '600 ' + Math.round(11.5 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.55)'; g.fillText(ctx.touch() ? 'Antippen zum Auswählen · Handy quer halten' : 'Pfeiltasten + Enter oder Maus · Ton an für die volle Dröhnung', cssW / 2, cssH - 16); }
+      }
+      var MENU_NAMES = { settings: 'Einstellungen', ctrl: 'Steuerung', audio: 'Audio', skin: 'Kumpel-Look', controls: 'Tastenbelegung', akte: 'Gegner-Akte', credits: 'Mitwirkende', diff: 'Schwierigkeit', code: 'Level-Code' };
+      function drawBody(m, items, y0, u, big) {
         g.textAlign = 'center'; g.textBaseline = 'middle';
+        if (m === 'akte') y0 = drawAkte(y0, u);
         if (PAGES[m]) {
           var y = y0;
           PAGES[m].forEach(function (sec) {
@@ -236,7 +304,7 @@
             sec.slice(1).forEach(function (line) { g.fillText(line, cssW / 2, y, cssW - 30); y += 19 * u; });
             y += 10 * u;
           });
-          y0 = Math.max(y, cssH * 0.82);
+          y0 = st.menuOpen ? y + 6 * u : Math.max(y, cssH * 0.82);
         }
         if (m === 'skin') {
           /* Große Vorschau, wechselt durch die Gesichtsausdrücke */
@@ -254,8 +322,53 @@
           if (st.codeMsg) { g.fillStyle = st.codeOk ? '#7CFF8A' : '#FF7A6B'; g.font = '800 ' + Math.round(14 * u) + 'px Poppins, sans-serif'; wrap(st.codeMsg, cssW / 2, y0 + 92 * u, cssW - 40, 19 * u); }
           y0 += 130 * u;
         }
-        drawItems(items, y0, u, m === 'main' || m === 'diff');
-        if (m === 'main') { g.font = '600 ' + Math.round(11.5 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.55)'; g.fillText(ctx.touch() ? 'Antippen zum Auswählen · Handy quer halten' : 'Pfeiltasten + Enter oder Maus · Ton an für die volle Dröhnung', cssW / 2, cssH - 16); }
+        drawItems(items, y0, u, big);
+      }
+      /* Gegner-Akte: Bild, Gefahr, Punkte, Beschreibung, Tipp */
+      var sprCanvas = {};
+      function sprToCanvas(key, sp) {
+        if (sprCanvas[key]) return sprCanvas[key];
+        var c = document.createElement('canvas'); c.width = sp.w; c.height = sp.h;
+        var x = c.getContext('2d'), id = x.createImageData(sp.w, sp.h); new Uint32Array(id.data.buffer).set(sp.px); x.putImageData(id, 0, 0);
+        return (sprCanvas[key] = c);
+      }
+      function drawAkte(y0, u) {
+        ensureArt();
+        var list = akteList();
+        if (!list.length) {
+          g.font = '700 ' + Math.round(15 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#F2E9D0';
+          wrap('Noch keine Einträge. Sobald du einem Gegner begegnest, landet er hier, mit Tipps, wie man ihn erledigt.', cssW / 2, y0 + 10 * u, Math.min(cssW - 40, 520), 21 * u);
+          return y0 + 80 * u;
+        }
+        var a = list[clamp(st.akteI || 0, 0, list.length - 1)], d = FOES[a.type];
+        var bw = Math.min(cssW - 30, 640 * u), bh = Math.min(cssH * 0.5, 210 * u), bx = cssW / 2 - bw / 2, by = y0 - 8 * u;
+        g.fillStyle = 'rgba(10,12,16,0.85)'; art.rrect(g, bx, by, bw, bh, 12); g.fill(); g.lineWidth = 2; g.strokeStyle = '#7FD3FF'; g.stroke();
+        /* Bild mit Scanlinien wie ein alter Bildschirm */
+        var pic = Math.min(bh - 24 * u, bw * 0.32), px = bx + 14 * u, py = by + (bh - pic) / 2;
+        g.fillStyle = '#05070A'; g.fillRect(px, py, pic, pic);
+        var frames = SP[a.key].fly, fr = frames[Math.floor(st.titleT * 8) % frames.length];
+        g.imageSmoothingEnabled = false; g.drawImage(sprToCanvas(a.key + Math.floor(st.titleT * 8) % frames.length, fr), px, py, pic, pic);
+        g.fillStyle = 'rgba(127,211,255,0.08)'; for (var ly = py; ly < py + pic; ly += 3) g.fillRect(px, ly, pic, 1);
+        g.strokeStyle = '#7FD3FF'; g.lineWidth = 1.5; g.strokeRect(px, py, pic, pic);
+        /* Text rechts */
+        var tx = px + pic + 16 * u, tw = bx + bw - tx - 14 * u, ty = by + 18 * u;
+        g.textAlign = 'left'; g.textBaseline = 'top';
+        g.font = '900 ' + Math.round(20 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#FDC506'; g.fillText(a.name.toUpperCase(), tx, ty, tw); ty += 26 * u;
+        g.font = '700 ' + Math.round(12 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#7FD3FF';
+        var dots = ''; for (var i = 0; i < 5; i++) dots += i < a.threat ? '●' : '○';
+        g.fillText('Gefahr ' + dots + '   ·   ' + d.pts + ' Punkte', tx, ty, tw); ty += 20 * u;
+        g.font = '500 ' + Math.round(12.5 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#E9DFC8';
+        ty = wrapLeft(a.text, tx, ty, tw, 17 * u) + 6 * u;
+        g.font = '700 ' + Math.round(12.5 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#7CFF8A';
+        wrapLeft('Tipp: ' + a.tip, tx, ty, tw, 17 * u);
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        return by + bh + 30 * u;
+      }
+      function wrapLeft(text, x, y, maxW, lh) {
+        var words = text.split(' '), line = '';
+        words.forEach(function (w) { var t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; });
+        g.fillText(line, x, y);
+        return y + lh;
       }
       function drawItems(items, y0, u, big) {
         g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -287,8 +400,9 @@
         var ty = Math.max(30, cssH * 0.08);
         g.strokeText('PAUSE', cssW / 2, ty); g.fillStyle = '#FDC506'; g.fillText('PAUSE', cssW / 2, ty);
         g.font = '600 ' + Math.round(12 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.7)';
-        g.fillText(touchMode ? 'Antippen: wählen · ◀ ▶ links/rechts tippen' : '↑ ↓ wählen · ← → ändern · Enter · Esc: weiter', cssW / 2, ty + 26 * u);
-        drawItems(items, ty + 64 * u, u, false);
+        g.fillText(touchMode ? 'Antippen: wählen · ◀ ▶ links/rechts tippen' : '↑ ↓ wählen · ← → ändern · Enter · Esc: zurück', cssW / 2, ty + 26 * u);
+        if (st.menu !== 'pause' && MENU_NAMES[st.menu]) { g.font = '800 ' + Math.round(15 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#7FD3FF'; g.fillText(MENU_NAMES[st.menu].toUpperCase(), cssW / 2, ty + 50 * u); }
+        drawBody(st.menu, items, ty + (st.menu === 'pause' ? 64 : 84) * u, u, false);
       }
       function wrap(text, x, y, maxW, lh) {
         var words = text.split(' '), line = '', lines = [];

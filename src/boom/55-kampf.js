@@ -90,8 +90,15 @@
           if (c >= 0 && c <= range) wake(f, rnd(0.05, 0.4));
         }
       }
+      function spot(f) {
+        if (seen[f.key]) return;
+        seen[f.key] = true;
+        var a = AKTE.filter(function (x) { return x.key === f.key; })[0];
+        if (a) msg('Neu in der Gegner-Akte: ' + a.name + ' (Esc)', '#7FD3FF');
+      }
       function wake(f, delay) {
         if (f.state !== 'idle') return;
+        spot(f);
         f.state = 'chase'; f.wake = delay || 0; f.cool = rnd(0.6, 1.4) * DIFFS[st.diff].cool;
         var sp = spatial(f.x, f.y); au.buzz(f.key, sp.pan, sp.vol);
         if (f.key === 'kami' && !f.screamed) { f.screamed = true; au.scream(sp.pan, sp.vol); }
@@ -228,7 +235,7 @@
         if (held.ArrowRight) turn += 1;
         if (joy) { fwd += clamp(-joy.dy, -1, 1); side += clamp(joy.dx, -1, 1); }
         var shift = held.ShiftLeft || held.ShiftRight;
-        var spd = set.sprint ? (shift ? 5.8 : 3.4) : (shift ? 2.8 : 5.8);
+        var spd = set.sprint ? (shift ? 3.9 : 2.6) : (shift ? 2.1 : 3.9);
         var len = Math.hypot(fwd, side); if (len > 1) { fwd /= len; side /= len; }
         P.a += turn * 2.6 * dt * set.sens;
         var ca = Math.cos(P.a), sa = Math.sin(P.a);
@@ -243,6 +250,8 @@
         P.bobAmt += ((sp > 0.5 ? 1 : 0) - P.bobAmt) * Math.min(1, dt * 6);
         P.bob += dt * sp * 2.2;
         /* Waffe wechseln (runter, wechseln, hoch) */
+        if (P.want !== st.lastWant) { st.lastWant = P.want; st.wbarT = 1.8; }
+        if (st.wbarT > 0) st.wbarT -= dt;
         if (P.want !== P.wp) { P.lower = Math.min(1, P.lower + dt * 5); if (P.lower >= 1) { P.wp = P.want; } }
         else if (P.lower > 0) P.lower = Math.max(0, P.lower - dt * 5);
         if (P.cool > 0) P.cool -= dt;

@@ -147,6 +147,10 @@ html.mb4-noscroll,html.mb4-noscroll body{overflow:hidden!important}
 /* So geht's */
 #mb404 .mb4-help{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px;width:100%;margin:4px 0;text-align:left}
 @media (max-width:640px){#mb404 .mb4-help{grid-template-columns:minmax(0,1fr);gap:12px}}
+/* Nur Steuerung, keine Punkte-Liste (z. B. BOOM): die Steuerung nutzt die volle Breite in zwei Spalten */
+#mb404 .mb4-help.is-single{grid-template-columns:minmax(0,1fr)}
+#mb404 .mb4-help.is-single .mb4-help-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 32px}
+@media (max-width:640px){#mb404 .mb4-help.is-single .mb4-help-list{grid-template-columns:minmax(0,1fr)}}
 #mb404 .mb4-help-h{margin:0 0 8px!important;font-size:13px;font-weight:600;color:var(--mb-yellow)}
 #mb404 .mb4-help-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
 #mb404 .mb4-help-list li{display:flex;align-items:center;gap:12px;margin:0;padding:0}
