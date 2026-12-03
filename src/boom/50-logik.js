@@ -21,7 +21,8 @@
         { icons: ['kbd:1', 'kbd:3'], text: 'Waffe wählen (auch Mausrad oder Q), oben erscheint dann deine Waffenleiste', kb: true },
         { icons: ['tap'], text: 'Handy quer halten. Links Daumen-Stick zum Laufen, rechts wischen zum Umsehen, roter Knopf schießt, Hand-Knopf benutzt', touch: true },
         { icons: ['kbd:+', 'kbd:−'], text: 'Maus zu schnell oder zu langsam? Im Spiel einfach anpassen', kb: true },
-        { icons: ['kbd:Esc'], text: 'Pause: Einstellungen und Gegner-Akte mit Tipps zu jedem Gegner', kb: true }
+        { icons: ['kbd:Tab'], text: 'Pause: Einstellungen und Gegner-Akte mit Tipps zu jedem Gegner', kb: true },
+        { icons: ['kbd:M'], text: 'Grubenplan (Karte)', kb: true }
       ]
     },
     cta: { path: 'kontakt/', text: 'Auch eure Website braucht mal ordentlich Wumms? Sprich uns an.' },

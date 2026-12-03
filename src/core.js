@@ -536,7 +536,18 @@
     function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
     function isFs() { return fsEl() === player || player.classList.contains('is-fakefs'); }
     function renderFs() { setTool(btnFs, isFs() ? TOOL.fsExit : TOOL.fs, isFs() ? 'Vollbild beenden' : 'Vollbild'); }
+    /* Spiele mit eigenem Pausenmenü (BOOM): im echten Vollbild Esc ans Spiel geben.
+       Geht nur in Chrome/Edge (Keyboard Lock), Esc lange drücken beendet dort das Vollbild. */
+    function fsKeyLock() {
+      var kb = navigator.keyboard;
+      if (!kb || !kb.lock) return;
+      try {
+        if (fsEl() === player && S.game && S.game.ownPause) { var p = kb.lock(['Escape']); if (p && p.catch) p.catch(function () {}); }
+        else kb.unlock();
+      } catch (e) {}
+    }
     function afterFs() {
+      fsKeyLock();
       player.classList.toggle('is-fs', fsEl() === player);
       renderFs();
       setTimeout(function () { if (S.inst && S.inst.resize) S.inst.resize(); }, 60);
@@ -970,6 +981,7 @@
         if (S.inst.unmount) S.inst.unmount();
       }
       S.inst = null; S.game = null;
+      fsKeyLock();
       S.running = false; S.paused = false; S.round = null;
       screen.innerHTML = '';
       stage.classList.remove('is-running');
@@ -1008,6 +1020,7 @@
 
     function setup(g) {
       S.game = g;
+      fsKeyLock();
       var timed = !!g.duration;
       timeBox.hidden = !timed; barBox.hidden = !timed;
       if (timed) setTime(g.duration, g.duration);

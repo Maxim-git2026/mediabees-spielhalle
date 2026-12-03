@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.34.0
+Stable tag: 2.34.1
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,11 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.34.1 – 03.12.2026 =
+* BOOM 2026: Pause jetzt mit Tab (Esc und P gehen auch). Esc beendet im Vollbild sonst den Vollbildmodus. In Chrome und Edge öffnet Esc im Vollbild jetzt auch das Pausenmenü, zum Verlassen des Vollbilds Esc lange drücken.
+* BOOM 2026: Karte (Grubenplan) nur noch mit M. In Menüs geht Tab einen Schritt zurück.
+* Bienen-Blitz: Musik deutlich lauter (mit Begrenzer, damit nichts übersteuert).
 
 = 2.34.0 – 03.12.2026 =
 * Bienen-Blitz hat jetzt Musik: ein fröhlicher Loop, der mit jeder Stufe schneller wird. Während der Ansage wird sie leiser, beim Atompilz und am Ende ist sie still. Läuft nur mit Ton an.

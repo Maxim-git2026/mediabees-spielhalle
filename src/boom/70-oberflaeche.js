@@ -237,7 +237,7 @@
         g.restore(); g.globalAlpha = 1;
         /* Legende unten */
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 ' + Math.round(11 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.65)';
-        g.fillText((touchMode ? 'Karten-Knopf: schließen' : 'Tab oder M: schließen') + '  ·  Grün = Förderkorb  ·  Rot = Grubenmarke/Tür  ·  Nur was du gesehen hast', cssW / 2, vh - foot / 2 - 2, cssW - 20);
+        g.fillText((touchMode ? 'Karten-Knopf: schließen' : 'M: schließen') + '  ·  Grün = Förderkorb  ·  Rot = Grubenmarke/Tür  ·  Nur was du gesehen hast', cssW / 2, vh - foot / 2 - 2, cssW - 20);
       }
 
       /* ---------------------------------------------------------------- Titel, Menüs, Auswertung (gestochen scharf auf der großen Leinwand) */
@@ -358,7 +358,7 @@
         au.menu();
       }
       var PAGES = {
-        controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Tab oder M: Grubenplan (Karte) · Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo · Esc: Pause'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen und zielen (auch nach oben/unten) · Auto-Feuer schießt, wenn das Fadenkreuz auf einer Wespe liegt', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln · Karten-Knopf oben rechts: Grubenplan'], ['Tipps', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.', 'Auf den Kopf zielen: Kopftreffer machen deutlich mehr Schaden.']],
+        controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Tab: Pause · M: Grubenplan (Karte) · Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen und zielen (auch nach oben/unten) · Auto-Feuer schießt, wenn das Fadenkreuz auf einer Wespe liegt', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln · Karten-Knopf oben rechts: Grubenplan'], ['Tipps', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.', 'Auf den Kopf zielen: Kopftreffer machen deutlich mehr Schaden.']],
         warn: [['Achtung, Malocher!', 'Die Gegner haben hier unfaire Vorteile.', 'Diese Stufe wird nur empfohlen, wenn du das Spiel mindestens einmal durchgespielt hast.', 'Bist du sicher?']],
         credits: [['BOOM 2026', 'Eine MediaBees-Produktion. Glück auf!'], ['Crew', 'Sprücheklopfer · Die Maschine · Allesmacher', 'und der Rest vom Bienenstock'], ['Sound', 'Alle Riffs selbst gebaut, live im Browser erzeugt'], ['Danke', 'an alle Kumpel, die sich in die Zeche trauen']]
       };
@@ -482,7 +482,7 @@
         var ty = Math.max(30, cssH * 0.08);
         g.strokeText('PAUSE', cssW / 2, ty); g.fillStyle = '#FDC506'; g.fillText('PAUSE', cssW / 2, ty);
         g.font = '600 ' + Math.round(12 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.7)';
-        g.fillText(touchMode ? 'Antippen: wählen · ◀ ▶ links/rechts tippen' : '↑ ↓ wählen · ← → ändern · Enter · Esc: zurück', cssW / 2, ty + 26 * u);
+        g.fillText(touchMode ? 'Antippen: wählen · ◀ ▶ links/rechts tippen' : '↑ ↓ wählen · ← → ändern · Enter · Tab: zurück', cssW / 2, ty + 26 * u);
         if (st.menu !== 'pause' && MENU_NAMES[st.menu]) { g.font = '800 ' + Math.round(15 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#7FD3FF'; g.fillText(MENU_NAMES[st.menu].toUpperCase(), cssW / 2, ty + 50 * u); }
         drawBody(st.menu, items, ty + (st.menu === 'pause' ? 64 : 84) * u, u, false);
       }

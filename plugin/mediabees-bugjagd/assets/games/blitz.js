@@ -559,7 +559,7 @@
       function mtof(n) { return 440 * Math.pow(2, (n - 69) / 12); }
       function musicLevel() {
         if (!st.on || st.paused || st.nuke) return 0;
-        if (st.phase === 'intro') return 0.45;
+        if (st.phase === 'intro') return 0.6;
         if (st.phase === 'play') return 1;
         if (st.phase === 'result') return st.m && st.m.res ? 1 : 0.3;
         if (st.phase === 'card') return 0.85;
@@ -596,13 +596,16 @@
         var ac = ctx.audio();
         if (!ac) return;
         if (MUS.ac !== ac) {
-          MUS.ac = ac; MUS.out = ac.createGain(); MUS.out.gain.value = 0; MUS.out.connect(ac.destination);
+          MUS.ac = ac; MUS.out = ac.createGain(); MUS.out.gain.value = 0;
+          /* Begrenzer: lauter, ohne zu übersteuern */
+          var lim = ac.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = 0.003; lim.release.value = 0.15;
+          MUS.out.connect(lim); lim.connect(ac.destination);
           var len = ac.sampleRate, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
           for (var j = 0; j < len; j++) d[j] = Math.random() * 2 - 1;
           MUS.noise = buf; MUS.next = 0; MUS.step = 0;
         }
         var lv = musicLevel();
-        MUS.out.gain.setTargetAtTime(lv * 0.17, ac.currentTime, 0.08);
+        MUS.out.gain.setTargetAtTime(lv * 0.45, ac.currentTime, 0.08);
         if (!lv) return;
         if (MUS.next < ac.currentTime) MUS.next = ac.currentTime + 0.03;
         var bpm = Math.min(196, 116 + (st.speed - 1) * 12), sd = 30 / bpm;

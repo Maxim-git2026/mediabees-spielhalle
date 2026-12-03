@@ -964,7 +964,8 @@
         { icons: ['kbd:1', 'kbd:3'], text: 'Waffe wählen (auch Mausrad oder Q), oben erscheint dann deine Waffenleiste', kb: true },
         { icons: ['tap'], text: 'Handy quer halten. Links Daumen-Stick zum Laufen, rechts wischen zum Umsehen, roter Knopf schießt, Hand-Knopf benutzt', touch: true },
         { icons: ['kbd:+', 'kbd:−'], text: 'Maus zu schnell oder zu langsam? Im Spiel einfach anpassen', kb: true },
-        { icons: ['kbd:Esc'], text: 'Pause: Einstellungen und Gegner-Akte mit Tipps zu jedem Gegner', kb: true }
+        { icons: ['kbd:Tab'], text: 'Pause: Einstellungen und Gegner-Akte mit Tipps zu jedem Gegner', kb: true },
+        { icons: ['kbd:M'], text: 'Grubenplan (Karte)', kb: true }
       ]
     },
     cta: { path: 'kontakt/', text: 'Auch eure Website braucht mal ordentlich Wumms? Sprich uns an.' },
@@ -1336,7 +1337,7 @@
         if (seen[f.key]) return;
         seen[f.key] = true;
         var a = AKTE.filter(function (x) { return x.key === f.key; })[0];
-        if (a) msg('Neu in der Gegner-Akte: ' + a.name + ' (Esc)', '#7FD3FF');
+        if (a) msg('Neu in der Gegner-Akte: ' + a.name + ' (Tab)', '#7FD3FF');
       }
       function wake(f, delay) {
         if (f.state !== 'idle') return;
@@ -2001,7 +2002,7 @@
         g.restore(); g.globalAlpha = 1;
         /* Legende unten */
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 ' + Math.round(11 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.65)';
-        g.fillText((touchMode ? 'Karten-Knopf: schließen' : 'Tab oder M: schließen') + '  ·  Grün = Förderkorb  ·  Rot = Grubenmarke/Tür  ·  Nur was du gesehen hast', cssW / 2, vh - foot / 2 - 2, cssW - 20);
+        g.fillText((touchMode ? 'Karten-Knopf: schließen' : 'M: schließen') + '  ·  Grün = Förderkorb  ·  Rot = Grubenmarke/Tür  ·  Nur was du gesehen hast', cssW / 2, vh - foot / 2 - 2, cssW - 20);
       }
 
       /* ---------------------------------------------------------------- Titel, Menüs, Auswertung (gestochen scharf auf der großen Leinwand) */
@@ -2122,7 +2123,7 @@
         au.menu();
       }
       var PAGES = {
-        controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Tab oder M: Grubenplan (Karte) · Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo · Esc: Pause'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen und zielen (auch nach oben/unten) · Auto-Feuer schießt, wenn das Fadenkreuz auf einer Wespe liegt', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln · Karten-Knopf oben rechts: Grubenplan'], ['Tipps', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.', 'Auf den Kopf zielen: Kopftreffer machen deutlich mehr Schaden.']],
+        controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Tab: Pause · M: Grubenplan (Karte) · Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen und zielen (auch nach oben/unten) · Auto-Feuer schießt, wenn das Fadenkreuz auf einer Wespe liegt', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln · Karten-Knopf oben rechts: Grubenplan'], ['Tipps', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.', 'Auf den Kopf zielen: Kopftreffer machen deutlich mehr Schaden.']],
         warn: [['Achtung, Malocher!', 'Die Gegner haben hier unfaire Vorteile.', 'Diese Stufe wird nur empfohlen, wenn du das Spiel mindestens einmal durchgespielt hast.', 'Bist du sicher?']],
         credits: [['BOOM 2026', 'Eine MediaBees-Produktion. Glück auf!'], ['Crew', 'Sprücheklopfer · Die Maschine · Allesmacher', 'und der Rest vom Bienenstock'], ['Sound', 'Alle Riffs selbst gebaut, live im Browser erzeugt'], ['Danke', 'an alle Kumpel, die sich in die Zeche trauen']]
       };
@@ -2246,7 +2247,7 @@
         var ty = Math.max(30, cssH * 0.08);
         g.strokeText('PAUSE', cssW / 2, ty); g.fillStyle = '#FDC506'; g.fillText('PAUSE', cssW / 2, ty);
         g.font = '600 ' + Math.round(12 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.7)';
-        g.fillText(touchMode ? 'Antippen: wählen · ◀ ▶ links/rechts tippen' : '↑ ↓ wählen · ← → ändern · Enter · Esc: zurück', cssW / 2, ty + 26 * u);
+        g.fillText(touchMode ? 'Antippen: wählen · ◀ ▶ links/rechts tippen' : '↑ ↓ wählen · ← → ändern · Enter · Tab: zurück', cssW / 2, ty + 26 * u);
         if (st.menu !== 'pause' && MENU_NAMES[st.menu]) { g.font = '800 ' + Math.round(15 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#7FD3FF'; g.fillText(MENU_NAMES[st.menu].toUpperCase(), cssW / 2, ty + 50 * u); }
         drawBody(st.menu, items, ty + (st.menu === 'pause' ? 64 : 84) * u, u, false);
       }
@@ -2572,7 +2573,7 @@
 
       function key(e) {
         var c = e.code, k = e.key;
-        if (st.menuOpen && (k === 'Escape' || k === 'Backspace')) { if ((st.stack || []).length) back(); else resume(); return true; }
+        if (st.menuOpen && (k === 'Escape' || k === 'Backspace' || c === 'Tab')) { if (e.repeat) return true; if ((st.stack || []).length) back(); else resume(); return true; }
         if (st.phase === 'title' || st.menuOpen) {
           var n = menuItems().length;
           if (c === 'ArrowUp' || c === 'KeyW') { st.sel = (st.sel - 1 + n) % n; au.menu(); return true; }
@@ -2582,16 +2583,16 @@
           if (c === 'ArrowLeft' || c === 'KeyA') { activate(st.sel, -1); return true; }
           if (c === 'ArrowRight' || c === 'KeyD') { activate(st.sel, 1); return true; }
           if (k === 'Enter' || c === 'Space') { if (!e.repeat) activate(st.sel, 0); return true; }
-          if (k === 'Backspace') { back(); return true; }
+          if (k === 'Backspace' || c === 'Tab') { if (!e.repeat && (st.stack || []).length) back(); return true; }
           return false;
         }
         if (st.phase === 'intro') { if ((k === 'Enter' || c === 'Space' || k === 'Escape') && !e.repeat) introSkipOrGo(); return true; }
         if (st.phase === 'tally') { if ((k === 'Enter' || c === 'Space') && !e.repeat) { if (st.tallyT > 2.9) endRound(); else st.tallyT = 3; } return true; }
         if (st.phase === 'dead') { if ((k === 'Enter' || c === 'Space') && P.deadT > 1.2) endRound(); return true; }
         if (st.phase !== 'play') return false;
-        if (k === 'Escape') { openPause(); return true; }
-        if ((c === 'Tab' || c === 'KeyM') && !e.repeat) { toggleMap(); return true; }
-        if (c === 'Tab') return true;
+        /* Tab = Pause (Esc beendet im Vollbild den Vollbildmodus), M = Karte; Esc und P gehen auch */
+        if (c === 'Tab' || k === 'Escape' || c === 'KeyP') { if (!e.repeat) { st.mapOpen = false; openPause(); } return true; }
+        if (c === 'KeyM') { if (!e.repeat) toggleMap(); return true; }
         if (/^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|ShiftLeft|ShiftRight)$/.test(c)) { held[c] = true; return true; }
         if (c === 'Digit1' || c === 'Numpad1') { selectWeapon(0); return true; }
         if (c === 'Digit2' || c === 'Numpad2') { selectWeapon(1); return true; }

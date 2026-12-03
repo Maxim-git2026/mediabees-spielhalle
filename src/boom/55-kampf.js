@@ -111,7 +111,7 @@
         if (seen[f.key]) return;
         seen[f.key] = true;
         var a = AKTE.filter(function (x) { return x.key === f.key; })[0];
-        if (a) msg('Neu in der Gegner-Akte: ' + a.name + ' (Esc)', '#7FD3FF');
+        if (a) msg('Neu in der Gegner-Akte: ' + a.name + ' (Tab)', '#7FD3FF');
       }
       function wake(f, delay) {
         if (f.state !== 'idle') return;

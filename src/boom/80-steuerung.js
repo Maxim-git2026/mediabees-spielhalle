@@ -189,7 +189,7 @@
 
       function key(e) {
         var c = e.code, k = e.key;
-        if (st.menuOpen && (k === 'Escape' || k === 'Backspace')) { if ((st.stack || []).length) back(); else resume(); return true; }
+        if (st.menuOpen && (k === 'Escape' || k === 'Backspace' || c === 'Tab')) { if (e.repeat) return true; if ((st.stack || []).length) back(); else resume(); return true; }
         if (st.phase === 'title' || st.menuOpen) {
           var n = menuItems().length;
           if (c === 'ArrowUp' || c === 'KeyW') { st.sel = (st.sel - 1 + n) % n; au.menu(); return true; }
@@ -199,16 +199,16 @@
           if (c === 'ArrowLeft' || c === 'KeyA') { activate(st.sel, -1); return true; }
           if (c === 'ArrowRight' || c === 'KeyD') { activate(st.sel, 1); return true; }
           if (k === 'Enter' || c === 'Space') { if (!e.repeat) activate(st.sel, 0); return true; }
-          if (k === 'Backspace') { back(); return true; }
+          if (k === 'Backspace' || c === 'Tab') { if (!e.repeat && (st.stack || []).length) back(); return true; }
           return false;
         }
         if (st.phase === 'intro') { if ((k === 'Enter' || c === 'Space' || k === 'Escape') && !e.repeat) introSkipOrGo(); return true; }
         if (st.phase === 'tally') { if ((k === 'Enter' || c === 'Space') && !e.repeat) { if (st.tallyT > 2.9) endRound(); else st.tallyT = 3; } return true; }
         if (st.phase === 'dead') { if ((k === 'Enter' || c === 'Space') && P.deadT > 1.2) endRound(); return true; }
         if (st.phase !== 'play') return false;
-        if (k === 'Escape') { openPause(); return true; }
-        if ((c === 'Tab' || c === 'KeyM') && !e.repeat) { toggleMap(); return true; }
-        if (c === 'Tab') return true;
+        /* Tab = Pause (Esc beendet im Vollbild den Vollbildmodus), M = Karte; Esc und P gehen auch */
+        if (c === 'Tab' || k === 'Escape' || c === 'KeyP') { if (!e.repeat) { st.mapOpen = false; openPause(); } return true; }
+        if (c === 'KeyM') { if (!e.repeat) toggleMap(); return true; }
         if (/^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|ShiftLeft|ShiftRight)$/.test(c)) { held[c] = true; return true; }
         if (c === 'Digit1' || c === 'Numpad1') { selectWeapon(0); return true; }
         if (c === 'Digit2' || c === 'Numpad2') { selectWeapon(1); return true; }
