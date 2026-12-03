@@ -286,8 +286,8 @@
           { t: 'Mitwirkende', go: function () { go('credits'); } }
         ];
         if (m === 'diff') {
-          var l = DIFFS.map(function (d, i) { return { t: d.name, sub: d.sub, go: function () { st.pendDiff = i; go('look', 1); } }; });
-          if (!unlocked.malocher) l.pop();
+          /* „Malocher!“ ist gleich wählbar, fragt aber vorher nach (außer nach einem Code von Sohle 1 auf Steiger) */
+          var l = DIFFS.map(function (d, i) { return { t: d.name, sub: d.sub, go: function () { st.pendDiff = i; if (i === 3 && !unlocked.malocher) go('warn', 1); else go('look', 1); } }; });
           l.push({ t: 'Zurück', go: back });
           return l;
         }
@@ -302,6 +302,7 @@
         if (m === 'ctrl') return ctrlRows().concat([{ t: 'Zurück', go: back }]);
         if (m === 'audio') return audioRows().concat([{ t: 'Zurück', go: back }]);
         if (m === 'skin') return [skinRow(), { t: 'Zurück', go: back }];
+        if (m === 'warn') return [{ t: 'Ja, ich bin sicher!', go: function () { go('look', 1); } }, { t: 'Lieber nicht', go: back }];
         if (m === 'look') return [skinRow(), { t: 'Einfahren!', sub: DIFFS[st.pendDiff || 0].name, go: function () { startGame(st.pendDiff || 0); } }, { t: 'Zurück', go: back }];
         if (m === 'akte') {
           var list = akteList();
@@ -358,6 +359,7 @@
       }
       var PAGES = {
         controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Tab oder M: Grubenplan (Karte) · Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo · Esc: Pause'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen und zielen (auch nach oben/unten) · Auto-Feuer schießt, wenn das Fadenkreuz auf einer Wespe liegt', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln · Karten-Knopf oben rechts: Grubenplan'], ['Tipps', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.', 'Auf den Kopf zielen: Kopftreffer machen deutlich mehr Schaden.']],
+        warn: [['Achtung, Malocher!', 'Die Gegner haben hier unfaire Vorteile.', 'Diese Stufe wird nur empfohlen, wenn du das Spiel mindestens einmal durchgespielt hast.', 'Bist du sicher?']],
         credits: [['BOOM 2026', 'Eine MediaBees-Produktion. Glück auf!'], ['Crew', 'Sprücheklopfer · Die Maschine · Allesmacher', 'und der Rest vom Bienenstock'], ['Sound', 'Alle Riffs selbst gebaut, live im Browser erzeugt'], ['Danke', 'an alle Kumpel, die sich in die Zeche trauen']]
       };
       function drawMenu() {
@@ -372,7 +374,7 @@
         drawBody(m, items, y0, u, m === 'main' || m === 'diff');
         if (m === 'main') { g.font = '600 ' + Math.round(11.5 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.55)'; g.fillText(ctx.touch() ? 'Antippen zum Auswählen · Handy quer halten' : 'Pfeiltasten + Enter oder Maus · Ton an für die volle Dröhnung', cssW / 2, cssH - 16); }
       }
-      var MENU_NAMES = { settings: 'Einstellungen', ctrl: 'Steuerung', audio: 'Audio', skin: 'Kumpel-Look', controls: 'Tastenbelegung', akte: 'Gegner-Akte', credits: 'Mitwirkende', diff: 'Schwierigkeit', code: 'Level-Code', look: 'Wie siehst du aus?' };
+      var MENU_NAMES = { settings: 'Einstellungen', ctrl: 'Steuerung', audio: 'Audio', skin: 'Kumpel-Look', controls: 'Tastenbelegung', akte: 'Gegner-Akte', credits: 'Mitwirkende', diff: 'Schwierigkeit', code: 'Level-Code', look: 'Wie siehst du aus?', warn: 'Schwierigkeit' };
       function drawBody(m, items, y0, u, big) {
         g.textAlign = 'center'; g.textBaseline = 'middle';
         if (m === 'akte') y0 = drawAkte(y0, u);
@@ -436,7 +438,7 @@
         g.font = '900 ' + Math.round(20 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#FDC506'; g.fillText(a.name.toUpperCase(), tx, ty, tw); ty += 26 * u;
         g.font = '700 ' + Math.round(12 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#7FD3FF';
         var dots = ''; for (var i = 0; i < 5; i++) dots += i < a.threat ? '●' : '○';
-        g.fillText('Gefahr ' + dots + '   ·   ' + d.pts + ' Punkte', tx, ty, tw); ty += 20 * u;
+        g.fillText('Gefahr ' + dots + '   ·   ' + d.hp + ' Leben   ·   ' + d.pts + ' Punkte', tx, ty, tw); ty += 20 * u;
         g.font = '500 ' + Math.round(12.5 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#E9DFC8';
         ty = wrapLeft(a.text, tx, ty, tw, 17 * u) + 6 * u;
         g.font = '700 ' + Math.round(12.5 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#7CFF8A';
@@ -507,7 +509,7 @@
         var d = readCode(codeInput.value);
         if (!d) { st.codeOk = false; st.codeMsg = 'Der Code stimmt nicht. Genau abschreiben: Die Buchstaben I und O und die Ziffern 0 und 1 kommen darin nicht vor.'; au.locked(); return; }
         st.codeOk = true;
-        if (d.unlock && !unlocked.malocher) { unlocked.malocher = true; st.codeMsg = 'Code gilt! „Malocher!“ ist freigeschaltet (Neues Spiel). '; }
+        if (d.unlock && !unlocked.malocher) { unlocked.malocher = true; st.codeMsg = 'Code gilt! Respekt, Steiger: „Malocher!“ fragt jetzt nicht mehr nach. '; }
         else st.codeMsg = 'Code gilt! ';
         if (d.level > LEVELS.length) st.codeMsg += 'Sohle ' + d.level + ' wird gerade noch gegraben, kommt bald. Heb dir den Code auf!';
         au.select();

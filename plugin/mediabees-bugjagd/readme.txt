@@ -27,6 +27,8 @@ Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, rein
 * BOOM 2026: In die Gegner-Akte kommt ein Gegner erst, wenn du ihn erledigt hast (spätere Bosse schon beim ersten Auftauchen).
 * BOOM 2026: Die Boxhandschuhe verschwinden wieder, wenn der Berserker vorbei ist (kurz vorher blinken sie).
 * BOOM 2026: Bei der Pollenflinte ist der linke Arm wieder da.
+* BOOM 2026: „Malocher!“ ist gleich wählbar, warnt aber vorher, dass die Gegner unfaire Vorteile haben.
+* BOOM 2026: Die leichteste Stufe heißt jetzt „Besucher“. In der Gegner-Akte steht jetzt auch, wie viel Leben ein Gegner hat.
 
 = 2.31.1 – 03.12.2026 =
 * BOOM 2026: Mit Berserker-Honig trägst du jetzt rote Boxhandschuhe, und beim Aufheben läutet die Ringglocke wie beim Boxen.

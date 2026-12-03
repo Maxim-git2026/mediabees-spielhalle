@@ -14,7 +14,7 @@
 
   /* Schwierigkeitsgrade */
   var DIFFS = [
-    { name: 'Praktikant', sub: 'Halber Schaden, doppelte Munition', dmg: 0.5, speed: 0.85, cool: 1.35, ammo: 2, mult: 0.5 },
+    { name: 'Besucher', sub: 'Halber Schaden, doppelte Munition', dmg: 0.5, speed: 0.85, cool: 1.35, ammo: 2, mult: 0.5 },
     { name: 'Kumpel', sub: 'So ist es gedacht', dmg: 1, speed: 1, cool: 1, ammo: 1, mult: 1 },
     { name: 'Steiger', sub: 'Für Leute mit Grubenerfahrung', dmg: 1.3, speed: 1.12, cool: 0.8, ammo: 1, mult: 1.5 },
     { name: 'Malocher!', sub: 'Albtraum. Wespen auf Koffein', dmg: 1.7, speed: 1.4, cool: 0.55, ammo: 1, mult: 2.2 }
