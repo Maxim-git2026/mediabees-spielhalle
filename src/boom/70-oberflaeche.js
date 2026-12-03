@@ -7,7 +7,7 @@
         /* Fadenkreuz und Waffe auf den kleinen Puffer (Pixel-Look) */
         if (!P.dead) {
           var bx = ctx.reduce ? 0 : Math.cos(P.bob) * 6 * P.bobAmt, by = ctx.reduce ? 0 : Math.abs(Math.sin(P.bob)) * 5 * P.bobAmt + P.kick * 6;
-          drawWeapon(lg, W, Hv, P.wp, { anim: P.anim, flash: P.flash > 0, bobX: bx, bobY: by, lower: P.lower, rage: P.rageT > 0, reload: P.reload || 0 });
+          drawWeapon(lg, W, Hv, P.wp, { anim: P.anim, flash: P.flash > 0, bobX: bx, bobY: by, lower: P.lower, rage: P.rageT > 0, box: P.berserk > 0, reload: P.reload || 0 });
           lg.fillStyle = 'rgba(255,255,255,0.75)';
           var cx = Math.round(W / 2), cy = Math.round(Hv / 2);
           lg.fillRect(cx - 3, cy, 2, 1); lg.fillRect(cx + 2, cy, 2, 1); lg.fillRect(cx, cy - 3, 1, 2); lg.fillRect(cx, cy + 2, 1, 2);

@@ -205,7 +205,7 @@
         if (d.kind === 'S' && byFoe) return false;
         d.state = 1; d.timer = 4;
         var sp = spatial(d.x + 0.5, d.y + 0.5); au.door(sp.pan, sp.vol);
-        if (d.kind === 'S' && !d.found) { d.found = true; L.secrets++; addScore(1000); msg('Geheimnis entdeckt!', '#7CFF8A'); au.secret(); quip('Da war was!', '#7CFF8A'); }
+        if (d.kind === 'S' && !d.found) { d.found = true; L.secrets++; addScore(1000); msg('Geheimnis ' + L.secrets + ' von ' + L.secretsTotal + ' gefunden (+1000)', '#7CFF8A'); au.secret(); quip('GEHEIMNIS ENTDECKT!', '#7CFF8A'); }
         return true;
       }
       function useAction() {
@@ -264,7 +264,7 @@
           if (!ctx.reduce) ctx.fx.flash('253,197,6', 0.35);
           quip(k.weapon === 2 ? 'POLLENFLINTE!' : 'STACHLER!', '#FDC506');
         } else if (k.weapon !== undefined && used) { /* nur Munition */ }
-        if (k.berserk) { P.berserk = 1; P.rageT = 20; used = true; P.want = 0; if (!ctx.reduce) ctx.fx.flash('229,50,45', 0.6); quip('BERSERKER!', '#FF5A4C'); }
+        if (k.berserk) { P.berserk = 1; P.rageT = 20; used = true; P.want = 0; au.gong(); if (!ctx.reduce) ctx.fx.flash('229,50,45', 0.6); quip('BERSERKER!', '#FF5A4C'); }
         if (k.lamp) { P.lamp = true; used = true; }
         if (k.key) { P.keys[k.key] = true; used = true; au.keyGet(); }
         if (k.pts) addScore(k.pts);

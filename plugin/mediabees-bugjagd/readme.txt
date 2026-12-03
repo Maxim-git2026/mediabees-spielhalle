@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.31.0
+Stable tag: 2.31.1
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,10 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.31.1 – 03.12.2026 =
+* BOOM 2026: Mit Berserker-Honig trägst du jetzt rote Boxhandschuhe, und beim Aufheben läutet die Ringglocke wie beim Boxen.
+* BOOM 2026: Beim Fund einer Geheimwand steht jetzt groß „GEHEIMNIS ENTDECKT!“ (statt „Da war was!“) und oben, das wievielte Geheimnis es war.
 
 = 2.31.0 – 03.12.2026 =
 * BOOM 2026: Neue Gegner-Akte im Pausenmenü (und im Hauptmenü). Jeder Gegner, dem du begegnest, bekommt einen Eintrag mit Bild, Gefahrenstufe, Punkten, Beschreibung und einem Tipp, wie man ihn erledigt.

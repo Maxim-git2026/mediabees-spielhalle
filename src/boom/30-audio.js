@@ -199,6 +199,18 @@
       keyGet: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone('triangle', f, f, 0.12, 0.14, i * 0.06); }); },
       door: function (pan, vol) { noise(0.7, 'lowpass', 380, 120, 0.4 * (vol || 1), 0, pan); tone('sawtooth', 55, 48, 0.6, 0.08 * (vol || 1), 0, pan); },
       locked: function () { tone('square', 200, 180, 0.12, 0.15); tone('square', 150, 140, 0.15, 0.15, 0.13); },
+      /* Ringglocke wie beim Boxen: ding-ding-ding */
+      gong: function () {
+        var a = get(); if (!a) return; var ac = a.ac, d = out(0);
+        [0, 0.2, 0.4].forEach(function (dl) {
+          var t = ac.currentTime + dl;
+          [[1, 0.22], [2.76, 0.09], [5.4, 0.05], [8.93, 0.025]].forEach(function (pt) {
+            var o = ac.createOscillator(), gn = ac.createGain(); o.type = 'sine'; o.frequency.value = 880 * pt[0];
+            env(gn, t, pt[1], 0.002, 1.4 / pt[0] + 0.25); o.connect(gn); gn.connect(d); o.start(t); o.stop(t + 1.8);
+          });
+          noiseAt(t, 'highpass', 5000, 4000, 0.06, 0.03, d, 0.7);
+        });
+      },
       secret: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone('triangle', f, f, 0.16, 0.13, i * 0.08); }); },
       buzz: function (kind, pan, vol) { var f = { wespe: 230, wach: 190, flinte: 160, feuer: 140, kami: 300, milbe: 520 }[kind] || 200; tone('sawtooth', f, f * 1.25, 0.18, 0.12 * vol, 0, pan); tone('sawtooth', f * 1.25, f, 0.2, 0.1 * vol, 0.16, pan); },
       enemyShot: function (kind, pan, vol) { if (kind === 'flinte') { noise(0.3, 'lowpass', 3000, 400, 0.45 * vol, 0, pan); } else { noise(0.08, 'highpass', 1800, 600, 0.35 * vol, 0, pan); tone('square', 220, 70, 0.08, 0.16 * vol, 0, pan); } },

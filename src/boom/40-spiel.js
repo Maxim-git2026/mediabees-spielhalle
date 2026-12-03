@@ -82,6 +82,19 @@
 
   /* ------------------------------------------------------------------ Waffen in der Hand (auf den kleinen Puffer gezeichnet = Pixel-Look) */
   function glove(g, x, y, r, a) { g.save(); g.translate(x, y); g.rotate(a || 0); g.fillStyle = '#8A5A2A'; g.beginPath(); g.ellipse(0, 0, r, r * 0.85, 0, 0, TAU); g.fill(); g.strokeStyle = '#3A2410'; g.lineWidth = Math.max(1, r * 0.12); g.stroke(); g.fillStyle = '#A8763E'; for (var i = 0; i < 3; i++) g.fillRect(-r * 0.6 + i * r * 0.42, -r * 0.7, r * 0.3, r * 0.5); g.restore(); }
+  /* Roter Boxhandschuh mit weißer Manschette (solange der Berserker-Honig wirkt) */
+  function boxGlove(g, x, y, r, a) {
+    g.save(); g.translate(x, y); g.rotate(a || 0);
+    var lw = Math.max(1, r * 0.08);
+    g.fillStyle = '#F2F2F2'; g.beginPath(); g.moveTo(-r * 0.7, r * 0.55); g.lineTo(r * 0.7, r * 0.55); g.lineTo(r * 0.6, r * 1.2); g.lineTo(-r * 0.6, r * 1.2); g.closePath(); g.fill(); g.strokeStyle = '#1A1008'; g.lineWidth = lw; g.stroke();
+    g.fillStyle = '#FDC506'; g.fillRect(-r * 0.62, r * 0.78, r * 1.24, r * 0.18);
+    var gr = g.createRadialGradient(-r * 0.35, -r * 0.45, r * 0.1, 0, 0, r * 1.25); gr.addColorStop(0, '#FF9A8A'); gr.addColorStop(0.45, '#E5322D'); gr.addColorStop(1, '#7A120E');
+    g.beginPath(); g.ellipse(0, 0, r, r * 0.9, 0, 0, TAU); g.fillStyle = gr; g.fill(); g.lineWidth = lw * 1.2; g.stroke();
+    g.beginPath(); g.ellipse(-r * 0.78, r * 0.15, r * 0.32, r * 0.5, -0.35, 0, TAU); g.fillStyle = '#C42A24'; g.fill(); g.lineWidth = lw; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.ellipse(-r * 0.35, -r * 0.4, r * 0.28, r * 0.16, -0.5, 0, TAU); g.fill();
+    g.save(); g.translate(r * 0.25, r * 0.05); g.scale(r / 90, r / 90); art.bee(g, 0.3); g.restore();
+    g.restore();
+  }
   function sleeve(g, x0, y0, x1, y1, w) {
     g.save(); g.lineCap = 'butt';
     var n = 6;
@@ -96,10 +109,10 @@
       var k = p > 0 ? Math.sin(Math.min(1, p / 0.6) * PI) : 0;
       var fx = W * 0.66 - k * W * 0.16, fy = H - 22 * u - k * 34 * u, fr = (17 + k * 7) * u;
       sleeve(g, W * 0.95, H + 10 * u, fx + 10 * u, fy + 12 * u, 20 * u);
-      glove(g, fx, fy, fr, -0.3 - k * 0.2);
-      if (o.rage) { g.globalAlpha = 0.35; g.fillStyle = '#E5322D'; g.beginPath(); g.arc(fx, fy, fr * 1.2, 0, TAU); g.fill(); g.globalAlpha = 1; }
+      if (o.box) boxGlove(g, fx, fy, fr * 1.25, -0.25 - k * 0.2); else glove(g, fx, fy, fr, -0.3 - k * 0.2);
+      if (o.rage && !o.box) { g.globalAlpha = 0.35; g.fillStyle = '#E5322D'; g.beginPath(); g.arc(fx, fy, fr * 1.2, 0, TAU); g.fill(); g.globalAlpha = 1; }
       /* zweite Faust links, ruhend */
-      sleeve(g, W * 0.05, H + 10 * u, W * 0.22, H - 8 * u, 18 * u); glove(g, W * 0.24, H - 10 * u, 14 * u, 0.4);
+      sleeve(g, W * 0.05, H + 10 * u, W * 0.22, H - 8 * u, 18 * u); if (o.box) boxGlove(g, W * 0.24, H - 12 * u, 18 * u, 0.35); else glove(g, W * 0.24, H - 10 * u, 14 * u, 0.4);
     } else if (wp === 1) {
       var r1 = o.anim > 0 ? Math.max(0, 1 - o.anim * 2.5) : 0, cx = W * 0.56, cy = H - 30 * u + r1 * 10 * u;
       if (o.flash) { g.fillStyle = 'rgba(255,230,120,0.95)'; g.beginPath(); g.arc(cx, cy - 34 * u, 13 * u, 0, TAU); g.fill(); g.fillStyle = '#FFF'; g.beginPath(); g.arc(cx, cy - 34 * u, 6 * u, 0, TAU); g.fill(); }

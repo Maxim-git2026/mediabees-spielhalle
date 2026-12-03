@@ -753,6 +753,18 @@
       keyGet: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone('triangle', f, f, 0.12, 0.14, i * 0.06); }); },
       door: function (pan, vol) { noise(0.7, 'lowpass', 380, 120, 0.4 * (vol || 1), 0, pan); tone('sawtooth', 55, 48, 0.6, 0.08 * (vol || 1), 0, pan); },
       locked: function () { tone('square', 200, 180, 0.12, 0.15); tone('square', 150, 140, 0.15, 0.15, 0.13); },
+      /* Ringglocke wie beim Boxen: ding-ding-ding */
+      gong: function () {
+        var a = get(); if (!a) return; var ac = a.ac, d = out(0);
+        [0, 0.2, 0.4].forEach(function (dl) {
+          var t = ac.currentTime + dl;
+          [[1, 0.22], [2.76, 0.09], [5.4, 0.05], [8.93, 0.025]].forEach(function (pt) {
+            var o = ac.createOscillator(), gn = ac.createGain(); o.type = 'sine'; o.frequency.value = 880 * pt[0];
+            env(gn, t, pt[1], 0.002, 1.4 / pt[0] + 0.25); o.connect(gn); gn.connect(d); o.start(t); o.stop(t + 1.8);
+          });
+          noiseAt(t, 'highpass', 5000, 4000, 0.06, 0.03, d, 0.7);
+        });
+      },
       secret: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone('triangle', f, f, 0.16, 0.13, i * 0.08); }); },
       buzz: function (kind, pan, vol) { var f = { wespe: 230, wach: 190, flinte: 160, feuer: 140, kami: 300, milbe: 520 }[kind] || 200; tone('sawtooth', f, f * 1.25, 0.18, 0.12 * vol, 0, pan); tone('sawtooth', f * 1.25, f, 0.2, 0.1 * vol, 0.16, pan); },
       enemyShot: function (kind, pan, vol) { if (kind === 'flinte') { noise(0.3, 'lowpass', 3000, 400, 0.45 * vol, 0, pan); } else { noise(0.08, 'highpass', 1800, 600, 0.35 * vol, 0, pan); tone('square', 220, 70, 0.08, 0.16 * vol, 0, pan); } },
@@ -860,6 +872,19 @@
 
   /* ------------------------------------------------------------------ Waffen in der Hand (auf den kleinen Puffer gezeichnet = Pixel-Look) */
   function glove(g, x, y, r, a) { g.save(); g.translate(x, y); g.rotate(a || 0); g.fillStyle = '#8A5A2A'; g.beginPath(); g.ellipse(0, 0, r, r * 0.85, 0, 0, TAU); g.fill(); g.strokeStyle = '#3A2410'; g.lineWidth = Math.max(1, r * 0.12); g.stroke(); g.fillStyle = '#A8763E'; for (var i = 0; i < 3; i++) g.fillRect(-r * 0.6 + i * r * 0.42, -r * 0.7, r * 0.3, r * 0.5); g.restore(); }
+  /* Roter Boxhandschuh mit weißer Manschette (solange der Berserker-Honig wirkt) */
+  function boxGlove(g, x, y, r, a) {
+    g.save(); g.translate(x, y); g.rotate(a || 0);
+    var lw = Math.max(1, r * 0.08);
+    g.fillStyle = '#F2F2F2'; g.beginPath(); g.moveTo(-r * 0.7, r * 0.55); g.lineTo(r * 0.7, r * 0.55); g.lineTo(r * 0.6, r * 1.2); g.lineTo(-r * 0.6, r * 1.2); g.closePath(); g.fill(); g.strokeStyle = '#1A1008'; g.lineWidth = lw; g.stroke();
+    g.fillStyle = '#FDC506'; g.fillRect(-r * 0.62, r * 0.78, r * 1.24, r * 0.18);
+    var gr = g.createRadialGradient(-r * 0.35, -r * 0.45, r * 0.1, 0, 0, r * 1.25); gr.addColorStop(0, '#FF9A8A'); gr.addColorStop(0.45, '#E5322D'); gr.addColorStop(1, '#7A120E');
+    g.beginPath(); g.ellipse(0, 0, r, r * 0.9, 0, 0, TAU); g.fillStyle = gr; g.fill(); g.lineWidth = lw * 1.2; g.stroke();
+    g.beginPath(); g.ellipse(-r * 0.78, r * 0.15, r * 0.32, r * 0.5, -0.35, 0, TAU); g.fillStyle = '#C42A24'; g.fill(); g.lineWidth = lw; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.ellipse(-r * 0.35, -r * 0.4, r * 0.28, r * 0.16, -0.5, 0, TAU); g.fill();
+    g.save(); g.translate(r * 0.25, r * 0.05); g.scale(r / 90, r / 90); art.bee(g, 0.3); g.restore();
+    g.restore();
+  }
   function sleeve(g, x0, y0, x1, y1, w) {
     g.save(); g.lineCap = 'butt';
     var n = 6;
@@ -874,10 +899,10 @@
       var k = p > 0 ? Math.sin(Math.min(1, p / 0.6) * PI) : 0;
       var fx = W * 0.66 - k * W * 0.16, fy = H - 22 * u - k * 34 * u, fr = (17 + k * 7) * u;
       sleeve(g, W * 0.95, H + 10 * u, fx + 10 * u, fy + 12 * u, 20 * u);
-      glove(g, fx, fy, fr, -0.3 - k * 0.2);
-      if (o.rage) { g.globalAlpha = 0.35; g.fillStyle = '#E5322D'; g.beginPath(); g.arc(fx, fy, fr * 1.2, 0, TAU); g.fill(); g.globalAlpha = 1; }
+      if (o.box) boxGlove(g, fx, fy, fr * 1.25, -0.25 - k * 0.2); else glove(g, fx, fy, fr, -0.3 - k * 0.2);
+      if (o.rage && !o.box) { g.globalAlpha = 0.35; g.fillStyle = '#E5322D'; g.beginPath(); g.arc(fx, fy, fr * 1.2, 0, TAU); g.fill(); g.globalAlpha = 1; }
       /* zweite Faust links, ruhend */
-      sleeve(g, W * 0.05, H + 10 * u, W * 0.22, H - 8 * u, 18 * u); glove(g, W * 0.24, H - 10 * u, 14 * u, 0.4);
+      sleeve(g, W * 0.05, H + 10 * u, W * 0.22, H - 8 * u, 18 * u); if (o.box) boxGlove(g, W * 0.24, H - 12 * u, 18 * u, 0.35); else glove(g, W * 0.24, H - 10 * u, 14 * u, 0.4);
     } else if (wp === 1) {
       var r1 = o.anim > 0 ? Math.max(0, 1 - o.anim * 2.5) : 0, cx = W * 0.56, cy = H - 30 * u + r1 * 10 * u;
       if (o.flash) { g.fillStyle = 'rgba(255,230,120,0.95)'; g.beginPath(); g.arc(cx, cy - 34 * u, 13 * u, 0, TAU); g.fill(); g.fillStyle = '#FFF'; g.beginPath(); g.arc(cx, cy - 34 * u, 6 * u, 0, TAU); g.fill(); }
@@ -1121,7 +1146,7 @@
         if (d.kind === 'S' && byFoe) return false;
         d.state = 1; d.timer = 4;
         var sp = spatial(d.x + 0.5, d.y + 0.5); au.door(sp.pan, sp.vol);
-        if (d.kind === 'S' && !d.found) { d.found = true; L.secrets++; addScore(1000); msg('Geheimnis entdeckt!', '#7CFF8A'); au.secret(); quip('Da war was!', '#7CFF8A'); }
+        if (d.kind === 'S' && !d.found) { d.found = true; L.secrets++; addScore(1000); msg('Geheimnis ' + L.secrets + ' von ' + L.secretsTotal + ' gefunden (+1000)', '#7CFF8A'); au.secret(); quip('GEHEIMNIS ENTDECKT!', '#7CFF8A'); }
         return true;
       }
       function useAction() {
@@ -1180,7 +1205,7 @@
           if (!ctx.reduce) ctx.fx.flash('253,197,6', 0.35);
           quip(k.weapon === 2 ? 'POLLENFLINTE!' : 'STACHLER!', '#FDC506');
         } else if (k.weapon !== undefined && used) { /* nur Munition */ }
-        if (k.berserk) { P.berserk = 1; P.rageT = 20; used = true; P.want = 0; if (!ctx.reduce) ctx.fx.flash('229,50,45', 0.6); quip('BERSERKER!', '#FF5A4C'); }
+        if (k.berserk) { P.berserk = 1; P.rageT = 20; used = true; P.want = 0; au.gong(); if (!ctx.reduce) ctx.fx.flash('229,50,45', 0.6); quip('BERSERKER!', '#FF5A4C'); }
         if (k.lamp) { P.lamp = true; used = true; }
         if (k.key) { P.keys[k.key] = true; used = true; au.keyGet(); }
         if (k.pts) addScore(k.pts);
@@ -1737,7 +1762,7 @@
         /* Fadenkreuz und Waffe auf den kleinen Puffer (Pixel-Look) */
         if (!P.dead) {
           var bx = ctx.reduce ? 0 : Math.cos(P.bob) * 6 * P.bobAmt, by = ctx.reduce ? 0 : Math.abs(Math.sin(P.bob)) * 5 * P.bobAmt + P.kick * 6;
-          drawWeapon(lg, W, Hv, P.wp, { anim: P.anim, flash: P.flash > 0, bobX: bx, bobY: by, lower: P.lower, rage: P.rageT > 0, reload: P.reload || 0 });
+          drawWeapon(lg, W, Hv, P.wp, { anim: P.anim, flash: P.flash > 0, bobX: bx, bobY: by, lower: P.lower, rage: P.rageT > 0, box: P.berserk > 0, reload: P.reload || 0 });
           lg.fillStyle = 'rgba(255,255,255,0.75)';
           var cx = Math.round(W / 2), cy = Math.round(Hv / 2);
           lg.fillRect(cx - 3, cy, 2, 1); lg.fillRect(cx + 2, cy, 2, 1); lg.fillRect(cx, cy - 3, 1, 2); lg.fillRect(cx, cy + 2, 1, 2);

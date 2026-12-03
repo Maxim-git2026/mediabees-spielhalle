@@ -2,7 +2,7 @@
 
 WordPress-Plugin „MediaBees Spielhalle“ (früher „MediaBees Arcade (404)“, Ordner und IDs unverändert) für mediabees.de (WordPress + Elementor Pro).
 Es ersetzt die 404-Seite durch eine kleine Spielhalle mit Top-10-Ranglisten wie am Automaten
-und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.31.0**.
+und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.31.1**.
 
 ## Regeln für die Zusammenarbeit (wichtig)
 - **Immer auf Deutsch antworten**, auch Zwischenmeldungen.
@@ -109,7 +109,7 @@ Gestrichen: Bubble Ball, Schach.
 - **Kopftreffer (2.31.0, Idee aus Brutal Doom):** `hitscan` merkt `head`, wenn die Schusshöhe im oberen Teil liegt (ab 58 % der Gegnerhöhe, nahe der Mitte, nicht bei Milben/Fässern) → Schaden × 2,5, `au.headshot()`, Spruch „KOPFTREFFER!“. Getestet: Stachler Kopf 35 statt 10. `_debug().aim(f, Anteil)` zielt auf eine Höhe.
 - **Waffenleiste nur beim Mausrad** bzw. Handy-Wechsel-Knopf (`cycleWeapon` setzt `st.wbarT`), nicht bei Tasten 1–9 (Wunsch des Nutzers).
 - **Handy (2.31.0):** Hochformat = Spiel steht still mit „Bitte quer drehen“ (`needTurn`, `drawTurn`). Senkrecht zielen per Wischen (`P.pitch`), Zielhilfe in der Höhe größer (`tol` 0,24 + 0,06·t). Auto-Feuer `set.autoFire` (Standard an, nur Handy): feuert, wenn `hitscan` einen wachen Gegner trifft. Nutzer findet BOOM am Handy nur „okay“ – PC hat Vorrang.
-- **Hände/Waffen-Grafik:** Nutzer will Varianten sehen, bevor etwas eingebaut wird → auf einer Testseite zeichnen, Screenshots nebeneinander schicken.
+- **Hände/Waffen-Grafik (2.31.1):** Varianten als Screenshots gezeigt (Arbeitshandschuh, Waben-Pistole, Honigtank, Holz-Doppelflinte, Pump-Pollenwerfer). Nutzer findet die **jetzigen Waffen besser** → bleiben. Nur die Boxhandschuhe fand er lustig: solange `P.berserk` (ganze Sohle) trägt man rote Boxhandschuhe mit Bienen-Aufdruck (`boxGlove`, `o.box`), beim Aufheben Ringglocke `au.gong()` (ding-ding-ding). Geheimnis: Spruch „GEHEIMNIS ENTDECKT!“ + Meldung „Geheimnis n von m gefunden (+1000)“ (nicht „Da war was!“). Stimm-Sounds „Oof“/„Uuh-ohhh“: Nutzer findet sie lustig, passen.
 - **Sohle 2:** als Nächstes. Vorher wieder Brainstorming.
 - **Schwierigkeit:** Nutzer: „Steiger ist richtig schön schwer“ → so lassen.
 - **Maus:** Spielerin fand sie zu schnell → Grund-Tempo 0,0012 rad/px (vorher 0,0022), Pitch 0,18, Touch-Drehen 0,0065. Im Spiel + / − ändert `set.sens` (0,2–3).
