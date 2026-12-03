@@ -18,7 +18,7 @@
         { icons: ['kbd:Maus'], text: 'Umsehen und zielen (ins Bild klicken fängt die Maus). Ohne Maus: Pfeiltasten', kb: true },
         { icons: ['kbd:Klick', 'kbd:Strg'], text: 'Schießen', kb: true },
         { icons: ['kbd:E', 'kbd:Leertaste'], text: 'Benutzen: Türen, Schalter, verdächtige Wände', kb: true },
-        { icons: ['kbd:1', 'kbd:3'], text: 'Waffe wählen (auch Mausrad oder Q), oben erscheint dann deine Waffenleiste', kb: true },
+        { icons: ['kbd:1', 'kbd:4'], text: 'Waffe wählen (auch Mausrad oder Q). Taste 1 wechselt zwischen Faust und Abbauhammer, falls du ihn gefunden hast', kb: true },
         { icons: ['tap'], text: 'Handy quer halten. Links Daumen-Stick zum Laufen, rechts wischen zum Umsehen, roter Knopf schießt, Hand-Knopf benutzt', touch: true },
         { icons: ['kbd:+', 'kbd:−'], text: 'Maus zu schnell oder zu langsam? Im Spiel einfach anpassen', kb: true },
         { icons: ['kbd:Tab'], text: 'Pause: Einstellungen und Gegner-Akte mit Tipps zu jedem Gegner', kb: true },
@@ -27,9 +27,10 @@
     },
     cta: { path: 'kontakt/', text: 'Auch eure Website braucht mal ordentlich Wumms? Sprich uns an.' },
     stats: function (s) {
-      if (s.headline) return s.line || '';
       var tm = Math.floor(s.time / 60) + ':' + ('0' + Math.floor(s.time % 60)).slice(-2);
-      return (s.won ? 'Sohle 1 geschafft' : 'Unter Tage geblieben') + ' auf „' + DIFFS[s.diff].name + '“ in ' + tm + '. Wespen ' + s.kills + '/' + s.killsTotal + ', Geheimnisse ' + s.secrets + '/' + s.secretsTotal + '.' + (s.code ? ' Dein Code für Sohle 2: ' + s.code : '');
+      /* ohne Rangliste: Überschrift und Punkte stehen schon oben, hier nur die Zahlen */
+      if (s.headline) return 'Wespen ' + s.kills + '/' + s.killsTotal + ', Geheimnisse ' + s.secrets + '/' + s.secretsTotal + ', Zeit ' + tm + '.' + (s.code ? ' Dein Code für die ' + sohleName(s.lvl + 1) + ': ' + s.code : '');
+      return (s.won ? 'Alles geschafft bis zur ' + sohleName(s.lvl) : 'Unter Tage geblieben auf der ' + sohleName(s.lvl)) + ' („' + DIFFS[s.diff].name + '“, gesamt ' + tm + '). Wespen ' + s.kills + '/' + s.killsTotal + ', Geheimnisse ' + s.secrets + '/' + s.secretsTotal + '.' + (s.code ? ' Dein Code für die ' + sohleName(s.lvl + 1) + ': ' + s.code : '');
     },
 
     mount: function (ctx) {
@@ -47,7 +48,7 @@
       var cssW = 0, cssH = 0, dpr = 1, W = 320, Hv = 180, hudH = 60, img = null, buf = null, zbuf = null, proj = 1;
       var raf = 0, held = {}, selfUnlock = false, locked = false, touchMode = false;
       var unlocked = { malocher: false };
-      var lastDiff = 1; /* für „Sohle neu starten“ im Endbildschirm */
+      var lastStart = null; /* für „Sohle neu starten“ im Endbildschirm: { diff, lvl, kit } */
       var st = fresh();
       var L = null; /* aktuelles Level */
       var P = null; /* Spielfigur */
@@ -66,6 +67,7 @@
           ftex: new Array(N), ctex: new Array(N), lampL: new Float32Array(N), cellR: new Float32Array(N), cellG: new Float32Array(N), cellB: new Float32Array(N),
           vR: new Float32Array((MW + 1) * (MH + 1)), vG: new Float32Array((MW + 1) * (MH + 1)), vB: new Float32Array((MW + 1) * (MH + 1)),
           ents: [], foes: [], items: [], decor: [], fx: [], balls: [], flow: new Int16Array(N), flowT: 0, seen: new Uint8Array(N),
+          grate: new Array(N), hasGrate: false, belt: new Int8Array(N),
           kills: 0, killsTotal: 0, itemsGot: 0, itemsTotal: 0, secrets: 0, secretsTotal: 0, time: 0, exitOn: false, alarmT: 0
         };
         st.mapOpen = false;
@@ -73,12 +75,19 @@
         for (var y = 0; y < MH; y++) for (var x = 0; x < MW; x++) {
           var i = y * MW + x, c = lv.map[y][x], z = ZONES[lv.zone[y][x]] || ZONES.r;
           L.zone[i] = z; L.ftex[i] = TX.flats[z.floor]; L.ctex[i] = TX.flats[z.ceil];
-          if ('#TLWBMKPX'.indexOf(c) >= 0) {
+          if (WALLS.indexOf(c) >= 0) {
             L.solid[i] = 1;
             L.tex[i] = c === 'P' ? TX.posters[posters++ % TX.posters.length] : TX[c];
             if (c === 'X') L.exitCell = i;
-          } else if (c === 'D' || c === 'R' || c === 'S') {
-            var hz = '#TLWBMKPX'.indexOf(lv.map[y][x - 1]) >= 0 && '#TLWBMKPX'.indexOf(lv.map[y][x + 1]) >= 0;
+          } else if (c === 'I') {
+            /* Gitterzaun: durchsichtige Fläche in Feldmitte, sperrt den Weg, aber nicht Sicht und Schüsse */
+            var ghz = (WALLS + 'I').indexOf(lv.map[y][x - 1]) >= 0 && (WALLS + 'I').indexOf(lv.map[y][x + 1]) >= 0;
+            L.grate[i] = { hz: ghz, tex: TX.I }; L.hasGrate = true;
+          } else if (BELTS.indexOf(c) >= 0) {
+            /* Förderband: 1 → 2 ← 3 ↓ 4 ↑ */
+            L.belt[i] = BELTS.indexOf(c) + 1; L.ftex[i] = TX.flats.band;
+          } else if (c === 'D' || c === 'R' || c === 'S' || c === 'Y') {
+            var hz = WALLS.indexOf(lv.map[y][x - 1]) >= 0 && WALLS.indexOf(lv.map[y][x + 1]) >= 0;
             var side = hz ? lv.map[y][x - 1] : lv.map[y - 1][x];
             var d = { x: x, y: y, i: i, kind: c, hz: hz, open: 0, state: 0, timer: 0, tex: c === 'S' ? (TX.secret[side] || TX.secret.B) : TX[c], jamb: c === 'S' ? (TX[side] || TX.B) : TX.J, found: false };
             L.door[i] = d;
@@ -86,6 +95,7 @@
           } else {
             var ch = c;
             if (ch === 'p') { P = newPlayer(x + 0.5, y + 0.5); }
+            else if (ch === '9') { if (st.diff >= 2) { L.foes.push(newFoe(8, x + 0.5, y + 0.5)); L.killsTotal++; } }
             else if (FOES[ch]) { L.foes.push(newFoe(+ch, x + 0.5, y + 0.5)); L.killsTotal++; }
             else if (ITEMS[ch]) { L.items.push({ k: ch, x: x + 0.5, y: y + 0.5, t: Math.random() * 6 }); L.itemsTotal++; }
             else if (DECOR[ch]) {
@@ -105,8 +115,15 @@
           if (d < 4.5 && los(lx + 0.5, ly + 0.5, x + 0.5, y + 0.5, true)) L.lampL[y * L.MW + x] += 0.85 * Math.pow(1 - d / 4.5, 1.4);
         }
       }
+      /* Ausrüstung, die man in die nächste Sohle mitnimmt (Grubenmarken und Berserker nicht) */
+      function kitOf(p) { return { has: p.has.slice(), sta: p.ammo.sta, pol: p.ammo.pol, hp: Math.max(1, Math.round(p.hp)), ar: Math.round(p.ar), lamp: p.lamp }; }
+      function applyKit(k) {
+        if (!k) return;
+        P.has = k.has.slice(); P.ammo.sta = k.sta; P.ammo.pol = k.pol; P.hp = k.hp; P.ar = k.ar; P.lamp = !!k.lamp;
+        var best = P.has[1] ? 1 : 0; P.wp = P.want = best;
+      }
       function newPlayer(x, y) {
-        return { x: x, y: y, a: -PI / 2, pitch: 0, hp: 100, ar: 0, ammo: { sta: 50, pol: 0 }, has: [true, true, false], wp: 1, want: 1, lower: 0,
+        return { x: x, y: y, a: -PI / 2, pitch: 0, hp: 100, ar: 0, ammo: { sta: 50, pol: 0 }, has: [true, true, false, false, false], wp: 1, want: 1, lower: 0, spin: 0, spinA: 0,
           anim: 0, cool: 0, flash: 0, bob: 0, bobAmt: 0, keys: {}, lamp: false, berserk: 0, hurtT: 0, hurtDir: 0, grin: 0, pickT: 0, dead: false, deadT: 0,
           vx: 0, vy: 0, kick: 0, spreadT: 0, painFace: 0, ouch: false, holdT: 0, smirk: 0, shots: 0, hits: 0, dmgTaken: 0, look: 0, lookT: 0, heartT: 0, reload: 0, rageT: 0 };
       }
@@ -120,7 +137,7 @@
       function cellSolid(x, y, forFoe) {
         if (x < 0 || y < 0 || x >= L.MW || y >= L.MH) return true;
         var i = y * L.MW + x;
-        if (L.solid[i]) return true;
+        if (L.solid[i] || L.grate[i]) return true;
         var d = L.door[i];
         if (d) return d.open < 0.92;
         return false;
@@ -187,7 +204,7 @@
             var nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0);
             if (nx < 0 || ny < 0 || nx >= L.MW || ny >= L.MH) continue;
             var j = ny * L.MW + nx;
-            if (L.flow[j] >= 0 || L.solid[j]) continue;
+            if (L.flow[j] >= 0 || L.solid[j] || L.grate[j]) continue;
             var d = L.door[j];
             if (d && d.kind !== 'D' && d.open < 0.9) continue;
             L.flow[j] = nd; q[t++] = j;
@@ -207,7 +224,8 @@
       /* ---------------------------------------------------------------- Türen, Schalter, Geheimnisse */
       function openDoor(d, byFoe) {
         if (d.state === 1 || d.open > 0.95) { d.timer = 4; return true; }
-        if (d.kind === 'R' && !P.keys.red) { if (!byFoe) { if (st.lockMsgT <= 0) { msg('Du brauchst die rote Grubenmarke.', '#FF7A6B'); au.locked(); st.lockMsgT = 1.2; } } return false; }
+        var need = d.kind === 'R' ? 'red' : d.kind === 'Y' ? 'yellow' : null;
+        if (need && !P.keys[need]) { if (!byFoe) { if (st.lockMsgT <= 0) { msg('Du brauchst die ' + (need === 'red' ? 'rote' : 'gelbe') + ' Grubenmarke.', '#FF7A6B'); au.locked(); st.lockMsgT = 1.2; } } return false; }
         if (d.kind === 'S' && byFoe) return false;
         d.state = 1; d.timer = 4;
         var sp = spatial(d.x + 0.5, d.y + 0.5); au.door(sp.pan, sp.vol);
@@ -230,7 +248,7 @@
       function exitLevel() {
         if (L.exitOn) return;
         L.exitOn = true; L.tex[L.exitCell] = TX.X2; au.lever();
-        msg('Förderkorb fährt hoch …', '#FDC506');
+        msg(L.lv.exit || 'Förderkorb fährt hoch …', '#FDC506');
         st.exitT = 1.4;
       }
 
@@ -268,7 +286,7 @@
         if (k.weapon !== undefined && !P.has[k.weapon]) {
           P.has[k.weapon] = true; used = true; P.grin = 1.6; P.want = k.weapon; au.weapon();
           if (!ctx.reduce) ctx.fx.flash('253,197,6', 0.35);
-          quip(k.weapon === 2 ? 'POLLENFLINTE!' : 'STACHLER!', '#FDC506');
+          quip(WEAPONS[k.weapon].name.toUpperCase() + '!', '#FDC506');
         } else if (k.weapon !== undefined && used) { /* nur Munition */ }
         if (k.berserk) { P.berserk = 1; P.rageT = 20; used = true; P.want = 0; au.gong(); if (!ctx.reduce) ctx.fx.flash('229,50,45', 0.6); quip('BERSERKER!', '#FF5A4C'); }
         if (k.lamp) { P.lamp = true; used = true; }

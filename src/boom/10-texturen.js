@@ -91,22 +91,82 @@
       g.fillStyle = '#E9A800'; g.fillRect(0, 0, TS, 4); g.fillRect(0, 60, TS, 4); g.fillRect(0, 0, 3, TS); g.fillRect(61, 0, 3, TS);
       g.fillStyle = '#7A5800'; g.fillRect(0, 3, TS, 1); g.fillRect(0, 60, TS, 1);
     });
+    /* 3. Sohle: Kohleflöz (schwarz glänzend, mit Bergestreifen) */
+    T.H = texCanvas(function (g, rg) {
+      g.fillStyle = '#121216'; g.fillRect(0, 0, TS, TS);
+      for (var i = 0; i < 70; i++) {
+        var x = Math.floor(rg() * TS), y = Math.floor(rg() * TS), w = 4 + Math.floor(rg() * 9), h = 3 + Math.floor(rg() * 6), c = Math.floor(14 + rg() * 26);
+        g.fillStyle = 'rgb(' + c + ',' + c + ',' + (c + 6) + ')'; g.fillRect(x, y, w, h);
+        g.fillStyle = 'rgba(150,150,175,' + (0.15 + rg() * 0.35) + ')'; g.fillRect(x, y, w, 1);
+      }
+      g.fillStyle = '#4A4038'; g.fillRect(0, 18, TS, 3); g.fillRect(0, 44, TS, 2);
+      noise(g, rg, 120, ['#2E2722', '#5C5046'], 0.7);
+      g.fillStyle = 'rgba(200,200,230,0.5)'; for (var k = 0; k < 14; k++) g.fillRect(Math.floor(rg() * TS), Math.floor(rg() * TS), 1, 1);
+    });
+    /* Schildausbau: Stahlkappen mit gelben Hydraulik-Stempeln */
+    T.Z = texCanvas(function (g, rg) {
+      g.fillStyle = '#2A2D32'; g.fillRect(0, 0, TS, TS);
+      g.fillStyle = '#4A5058'; g.fillRect(0, 0, TS, 12); g.fillStyle = '#5E656E'; g.fillRect(0, 0, TS, 3); g.fillStyle = '#1A1C20'; g.fillRect(0, 11, TS, 2);
+      [12, 44].forEach(function (x) {
+        g.fillStyle = '#E9A800'; g.fillRect(x, 13, 9, 32); g.fillStyle = '#FDC506'; g.fillRect(x + 1, 13, 3, 32); g.fillStyle = '#8A6200'; g.fillRect(x + 7, 13, 2, 32);
+        g.fillStyle = '#C9CED6'; g.fillRect(x + 2, 45, 5, 13); g.fillStyle = '#FFFFFF'; g.fillRect(x + 3, 45, 1, 13);
+        g.fillStyle = '#3C4148'; g.fillRect(x - 2, 57, 13, 4);
+      });
+      g.fillStyle = '#3C4148'; g.fillRect(0, 58, TS, 6); g.fillStyle = '#1A1C20'; g.fillRect(0, 58, TS, 1);
+      g.fillStyle = '#E5322D'; g.fillRect(28, 20, 8, 5); pixText(g, '!', 32, 20, 1, '#FFF', 'center');
+      noise(g, rg, 220, ['#1A1A1A', '#7A5030', '#141414'], 0.5);
+    });
+    /* Stahlbogen-Ausbau mit Verzugsmatten (typische Strecke) */
+    T.V = texCanvas(function (g, rg) {
+      g.fillStyle = '#3E362F'; g.fillRect(0, 0, TS, TS);
+      noise(g, rg, 700, ['#2A241F', '#56493E', '#1E1A16'], 0.8);
+      g.strokeStyle = 'rgba(150,150,140,0.55)'; g.lineWidth = 1;
+      for (var x = 0; x < TS; x += 6) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, TS); g.stroke(); }
+      for (var y = 0; y < TS; y += 6) { g.beginPath(); g.moveTo(0, y); g.lineTo(TS, y); g.stroke(); }
+      g.fillStyle = '#26292E'; g.fillRect(26, 0, 12, TS); g.fillStyle = '#4A5058'; g.fillRect(27, 0, 3, TS); g.fillStyle = '#16181B'; g.fillRect(36, 0, 2, TS);
+      [8, 30, 52].forEach(function (yy) { rivet(g, 30, yy); });
+      noise(g, rg, 80, ['#7A4A20'], 0.6);
+    });
+    /* Schaltschrank im Leitstand */
+    T.E = texCanvas(function (g, rg) {
+      g.fillStyle = '#3E4A44'; g.fillRect(0, 0, TS, TS);
+      [0, 32].forEach(function (x) {
+        g.fillStyle = '#56645C'; g.fillRect(x + 2, 2, 28, 60); g.fillStyle = '#2A332E'; g.fillRect(x + 2, 2, 28, 1); g.fillRect(x + 29, 2, 1, 60);
+        g.fillStyle = '#1A1E1C'; g.fillRect(x + 6, 8, 20, 10);
+        for (var k = 0; k < 4; k++) { g.fillStyle = ['#3BE06A', '#FDC506', '#E5322D', '#7FD3FF'][(k + x / 32) % 4]; g.fillRect(x + 8 + k * 5, 12, 2, 2); }
+        for (var r = 0; r < 3; r++) { g.fillStyle = '#C9CED6'; g.fillRect(x + 8 + r * 6, 26, 3, 3); g.fillStyle = '#E5322D'; g.fillRect(x + 8 + r * 6, 33, 3, 3); }
+        for (var v = 0; v < 6; v++) { g.fillStyle = '#2A332E'; g.fillRect(x + 7, 42 + v * 3, 18, 1); }
+        g.fillStyle = '#C9CED6'; g.fillRect(x + 25, 28, 2, 8);
+      });
+      noise(g, rg, 140, ['#2A2E33', '#7A5030'], 0.4);
+    });
+    /* Gitterzaun (durchsichtig): Stäbe, Handlauf gelb-schwarz, Fußblech */
+    T.I = texCanvas(function (g) {
+      g.clearRect(0, 0, TS, TS);
+      g.fillStyle = '#5E646C'; for (var x = 3; x < TS; x += 7) g.fillRect(x, 0, 2, TS);
+      g.fillStyle = '#3C4148'; for (var x2 = 4; x2 < TS; x2 += 7) g.fillRect(x2, 0, 1, TS);
+      g.fillStyle = '#4A5058'; g.fillRect(0, 0, TS, 3); g.fillRect(0, 38, TS, 2);
+      for (var k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#141414' : '#FDC506'; g.fillRect(k * 8, 26, 8, 5); }
+      g.fillStyle = '#2A2D32'; g.fillRect(0, 54, TS, 10); g.fillStyle = '#5E646C'; g.fillRect(0, 54, TS, 1);
+      for (var s = -8; s < TS; s += 10) { g.fillStyle = '#C99A00'; g.beginPath(); g.moveTo(s, 64); g.lineTo(s + 4, 64); g.lineTo(s + 12, 56); g.lineTo(s + 8, 56); g.fill(); }
+    });
     /* Tür mit Warnstreifen und Sichtfenster */
-    function door(red) {
+    function door(kind) {
+      var red = kind === 'red', yel = kind === 'yellow';
       return texCanvas(function (g, rg) {
         g.fillStyle = '#4E545C'; g.fillRect(0, 0, TS, TS);
         g.fillStyle = '#5E656E'; g.fillRect(3, 3, 58, 58);
-        g.fillStyle = '#23272C'; g.fillRect(22, 10, 20, 12); g.fillStyle = red ? '#5A1410' : '#14202A'; g.fillRect(24, 12, 16, 8);
+        g.fillStyle = '#23272C'; g.fillRect(22, 10, 20, 12); g.fillStyle = red ? '#5A1410' : yel ? '#4A3A08' : '#14202A'; g.fillRect(24, 12, 16, 8);
         g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(25, 13, 6, 2);
         for (var x = -16; x < TS; x += 12) { g.fillStyle = red ? '#E5322D' : '#FDC506'; g.beginPath(); g.moveTo(x, 54); g.lineTo(x + 6, 54); g.lineTo(x + 14, 44); g.lineTo(x + 8, 44); g.fill(); }
         g.fillStyle = '#1A1A1A'; g.fillRect(3, 43, 58, 1); g.fillRect(3, 54, 58, 1);
-        if (red) { g.beginPath(); g.arc(32, 32, 6, 0, TAU); g.fillStyle = '#E5322D'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#3A0A08'; g.stroke(); g.fillStyle = '#FFD7D2'; g.fillRect(30, 30, 2, 2); }
+        if (red || yel) { g.beginPath(); g.arc(32, 32, 6, 0, TAU); g.fillStyle = red ? '#E5322D' : '#FDC506'; g.fill(); g.lineWidth = 2; g.strokeStyle = red ? '#3A0A08' : '#5A4200'; g.stroke(); g.fillStyle = '#FFF6D2'; g.fillRect(30, 30, 2, 2); }
         else { g.fillStyle = '#2A2E33'; g.fillRect(48, 28, 6, 10); g.fillStyle = '#C9CED6'; g.fillRect(49, 29, 4, 3); }
         [[5, 5], [56, 5], [5, 56], [56, 56]].forEach(function (p) { rivet(g, p[0], p[1]); });
         noise(g, rg, 180, ['#2A2E33', '#7A5030'], 0.4);
       });
     }
-    T.D = door(false); T.R = door(true);
+    T.D = door(null); T.R = door('red'); T.Y = door('yellow');
     /* Türrahmen (Seitenwand neben Türen) */
     T.J = texCanvas(function (g, rg) {
       g.fillStyle = '#3C4148'; g.fillRect(0, 0, TS, TS);
@@ -137,7 +197,7 @@
     T.posters = POSTERS.map(function (draw) { return texCanvas(function (g) { g.drawImage(texToCanvas(T.B), 0, 0); draw(g); }); });
     /* Geheimwände: gleiche Wand, aber mit feinem Riss */
     T.secret = {};
-    ['W', 'B', 'M', '#', 'T'].forEach(function (k) {
+    ['W', 'B', 'M', '#', 'T', 'H', 'Z', 'V', 'E'].forEach(function (k) {
       T.secret[k] = texCanvas(function (g) {
         g.drawImage(texToCanvas(T[k]), 0, 0);
         g.strokeStyle = 'rgba(10,8,6,0.75)'; g.lineWidth = 1; g.beginPath(); g.moveTo(30, 6); g.lineTo(33, 18); g.lineTo(29, 30); g.lineTo(34, 41); g.lineTo(31, 56); g.stroke();
@@ -157,6 +217,16 @@
     F.streifen = texCanvas(function (g, rg) { g.drawImage(texToCanvas(F.beton), 0, 0); g.fillStyle = '#C9A100'; g.fillRect(28, 0, 8, TS); noise(g, rg, 80, ['#3A3020'], 0.6); });
     F.platte = texCanvas(function (g, rg) { g.fillStyle = '#4A4E54'; g.fillRect(0, 0, TS, TS); g.fillStyle = '#565B62'; g.fillRect(1, 1, 30, 30); g.fillRect(33, 33, 30, 30); g.fillStyle = '#3E4247'; g.fillRect(33, 1, 30, 30); g.fillRect(1, 33, 30, 30); for (var i = 0; i < 30; i++) { g.fillStyle = '#6A7078'; g.fillRect(4 + (i % 6) * 4, 4 + Math.floor(i / 6) * 5, 2, 1); } noise(g, rg, 200, ['#2A2E33', '#7A5030'], 0.4); });
     F.traeger = texCanvas(function (g) { g.fillStyle = '#141619'; g.fillRect(0, 0, TS, TS); g.fillStyle = '#3C4148'; g.fillRect(0, 26, TS, 12); g.fillStyle = '#2A2E33'; g.fillRect(0, 31, TS, 2); g.fillStyle = '#E9A800'; g.fillRect(26, 0, 12, TS); g.fillStyle = '#7A5800'; g.fillRect(31, 0, 2, TS); });
+    /* 3. Sohle: Kohlegrus, Gummiband des Förderers (Querleisten laufen entlang v), Schildkappen an der Decke */
+    F.kohle = texCanvas(function (g, rg) { g.fillStyle = '#16151A'; g.fillRect(0, 0, TS, TS); noise(g, rg, 1300, ['#0A0A0C', '#2A2A30', '#3A3A44', '#26201A'], 0.85); g.fillStyle = 'rgba(180,180,210,0.35)'; for (var i = 0; i < 30; i++) g.fillRect(Math.floor(rg() * TS), Math.floor(rg() * TS), 1, 1); });
+    F.band = texCanvas(function (g, rg) {
+      g.fillStyle = '#1C1C1F'; g.fillRect(0, 0, TS, TS);
+      for (var y = 0; y < TS; y += 8) { g.fillStyle = '#3A3B40'; g.fillRect(6, y, 52, 3); g.fillStyle = '#0C0C0E'; g.fillRect(6, y + 3, 52, 1); }
+      g.fillStyle = '#5E646C'; g.fillRect(0, 0, 5, TS); g.fillRect(59, 0, 5, TS);
+      g.fillStyle = '#FDC506'; for (var k = 0; k < TS; k += 16) { g.fillRect(1, k, 3, 8); g.fillRect(60, k, 3, 8); }
+      noise(g, rg, 200, ['#2A2A30', '#26201A'], 0.6);
+    });
+    F.schild = texCanvas(function (g, rg) { g.fillStyle = '#2A2D32'; g.fillRect(0, 0, TS, TS); g.fillStyle = '#3E434A'; g.fillRect(2, 0, 28, TS); g.fillRect(34, 0, 28, TS); g.fillStyle = '#141619'; g.fillRect(30, 0, 4, TS); [8, 40].forEach(function (y) { rivet(g, 6, y); rivet(g, 24, y); rivet(g, 38, y); rivet(g, 56, y); }); noise(g, rg, 260, ['#1A1A1A', '#6A4A2A'], 0.5); });
     T.flats = F;
     return T;
   }

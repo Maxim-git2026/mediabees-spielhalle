@@ -181,12 +181,56 @@
       }
     }
 
+    /* Dauer-Geräusch der eigenen Waffe: Brummer (Ton steigt beim Hochdrehen) oder Abbauhammer (Rattern) */
+    var MOT = { kind: null };
+    function motorNodes() {
+      var ac = A.ac;
+      if (MOT.ac === ac) return;
+      MOT.ac = ac;
+      /* Brummer: zwei Sägezähne durch Tiefpass */
+      MOT.bo1 = ac.createOscillator(); MOT.bo1.type = 'sawtooth'; MOT.bo2 = ac.createOscillator(); MOT.bo2.type = 'square';
+      MOT.bf = ac.createBiquadFilter(); MOT.bf.type = 'lowpass'; MOT.bf.Q.value = 3; MOT.bg = ac.createGain(); MOT.bg.gain.value = 0;
+      MOT.bo1.connect(MOT.bf); MOT.bo2.connect(MOT.bf); MOT.bf.connect(MOT.bg); MOT.bg.connect(A.sfx);
+      MOT.bo1.start(); MOT.bo2.start();
+      /* Hammer: Rauschen, im Takt an- und ausgeschaltet (Rechteck als Taktgeber) */
+      MOT.hs = ac.createBufferSource(); MOT.hs.buffer = A.noise; MOT.hs.loop = true;
+      MOT.hf = ac.createBiquadFilter(); MOT.hf.type = 'bandpass'; MOT.hf.frequency.value = 700; MOT.hf.Q.value = 0.9;
+      MOT.ham = ac.createGain(); MOT.ham.gain.value = 0;
+      MOT.lfo = ac.createOscillator(); MOT.lfo.type = 'square'; MOT.lfo.frequency.value = 10;
+      MOT.lfoG = ac.createGain(); MOT.lfoG.gain.value = 0;
+      MOT.hg = ac.createGain(); MOT.hg.gain.value = 0;
+      MOT.lfo.connect(MOT.lfoG); MOT.lfoG.connect(MOT.ham.gain);
+      MOT.hs.connect(MOT.hf); MOT.hf.connect(MOT.ham); MOT.ham.connect(MOT.hg); MOT.hg.connect(A.sfx);
+      MOT.thump = ac.createOscillator(); MOT.thump.type = 'square'; MOT.thump.frequency.value = 55; MOT.tg = ac.createGain(); MOT.tg.gain.value = 0; MOT.thump.connect(MOT.tg); MOT.tg.connect(MOT.ham);
+      MOT.hs.start(); MOT.lfo.start(); MOT.thump.start();
+    }
+    function motor(kind, level) {
+      var a = get(); if (!a) return;
+      if (!kind && !MOT.kind) return;
+      motorNodes();
+      var t = A.ac.currentTime, lv = clamp(level || 0, 0, 1);
+      var br = kind === 'brummer' ? lv : 0, hm = kind === 'hammer' ? lv : 0;
+      MOT.bo1.frequency.setTargetAtTime(55 + br * 170, t, 0.05); MOT.bo2.frequency.setTargetAtTime(110 + br * 340, t, 0.05);
+      MOT.bf.frequency.setTargetAtTime(300 + br * 2200, t, 0.05);
+      MOT.bg.gain.setTargetAtTime(br > 0.02 ? 0.03 + br * 0.09 : 0, t, 0.06);
+      MOT.lfo.frequency.setTargetAtTime(hm > 0.5 ? 24 : 9, t, 0.05);
+      MOT.lfoG.gain.setTargetAtTime(hm > 0 ? 0.5 : 0, t, 0.05); MOT.ham.gain.setTargetAtTime(hm > 0 ? 0.5 : 0, t, 0.05);
+      MOT.tg.gain.setTargetAtTime(hm > 0.5 ? 0.25 : 0.1, t, 0.05);
+      MOT.hg.gain.setTargetAtTime(hm > 0.5 ? 0.42 : hm > 0 ? 0.12 : 0, t, 0.05);
+      MOT.kind = kind;
+    }
+
     return {
       settings: vols,
+      motor: motor,
+      brummerShot: function () { noise(0.05, 'highpass', 2600, 900, 0.26); tone('square', 170, 60, 0.05, 0.12); },
+      hammerHit: function () { noise(0.07, 'bandpass', 1600, 500, 0.32, 0, 0, 2); tone('square', 140, 70, 0.05, 0.14); },
+      /* Aufseher dreht die Minigun hoch: Heulen, das immer höher wird (Warnung!) */
+      foeSpin: function (pan, vol, dur) { tone('sawtooth', 70, 420, dur, 0.16 * vol, 0, pan); tone('square', 140, 840, dur, 0.06 * vol, 0, pan); },
       update: function () { if (get()) schedule(); },
       music: function (mode) { var a = get(); A.mode = mode; A.step = 0; A.bar = 0; A.intensity = mode === 'level' ? 0 : 1; if (a) A.next = a.ac.currentTime + 0.08; },
       setIntensity: function (v) { A.target = v; },
-      stop: function () { A.mode = 'off'; if (A.ac) { try { A.master.gain.setTargetAtTime(0, A.ac.currentTime, 0.05); } catch (e) {} A.ac = null; } },
+      stop: function () { A.mode = 'off'; if (MOT.ac) { [MOT.bo1, MOT.bo2, MOT.hs, MOT.lfo, MOT.thump].forEach(function (n) { try { n.stop(); } catch (e) {} }); } MOT.kind = null; MOT.ac = null; if (A.ac) { try { A.master.gain.setTargetAtTime(0, A.ac.currentTime, 0.05); } catch (e) {} A.ac = null; } },
       /* Effekte */
       fist: function () { tone('sine', 140, 50, 0.12, 0.25); noise(0.06, 'lowpass', 500, 200, 0.25); },
       punchHit: function () { tone('square', 90, 40, 0.1, 0.25); noise(0.08, 'lowpass', 900, 200, 0.35); },
@@ -212,8 +256,8 @@
         });
       },
       secret: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone('triangle', f, f, 0.16, 0.13, i * 0.08); }); },
-      buzz: function (kind, pan, vol) { var f = { wespe: 230, wach: 190, flinte: 160, feuer: 140, kami: 300, milbe: 520 }[kind] || 200; tone('sawtooth', f, f * 1.25, 0.18, 0.12 * vol, 0, pan); tone('sawtooth', f * 1.25, f, 0.2, 0.1 * vol, 0.16, pan); },
-      enemyShot: function (kind, pan, vol) { if (kind === 'flinte') { noise(0.3, 'lowpass', 3000, 400, 0.45 * vol, 0, pan); } else { noise(0.08, 'highpass', 1800, 600, 0.35 * vol, 0, pan); tone('square', 220, 70, 0.08, 0.16 * vol, 0, pan); } },
+      buzz: function (kind, pan, vol) { var f = { wespe: 230, wach: 190, flinte: 160, feuer: 140, kami: 300, milbe: 520, hornisse: 120, aufseher: 90 }[kind] || 200; tone('sawtooth', f, f * 1.25, 0.18, 0.12 * vol, 0, pan); tone('sawtooth', f * 1.25, f, 0.2, 0.1 * vol, 0.16, pan); },
+      enemyShot: function (kind, pan, vol) { if (kind === 'aufseher') { noise(0.06, 'highpass', 1500, 500, 0.3 * vol, 0, pan); tone('square', 130, 50, 0.06, 0.14 * vol, 0, pan); return; } if (kind === 'flinte') { noise(0.3, 'lowpass', 3000, 400, 0.45 * vol, 0, pan); } else { noise(0.08, 'highpass', 1800, 600, 0.35 * vol, 0, pan); tone('square', 220, 70, 0.08, 0.16 * vol, 0, pan); } },
       fireball: function (pan, vol) { noise(0.35, 'bandpass', 600, 1800, 0.3 * vol, 0, pan, 2); },
       pain: function (pan, vol) { tone('square', 700, 320, 0.1, 0.12 * vol, 0, pan); },
       splat: function (pan, vol) { noise(0.3, 'bandpass', 900, 160, 0.4 * vol, 0, pan, 1.2); tone('sine', 300, 60, 0.25, 0.22 * vol, 0, pan); },

@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.34.2
+Stable tag: 2.35.0
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,14 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.35.0 – 03.12.2026 =
+* BOOM 2026: Neue Sohle! Nach der Einfahrt (jetzt „4. Sohle“) geht es mit dem kleinen Korb im Blindschacht hoch auf die „3. Sohle: Streb“ mit eigener Zwischen-Geschichte. Waffen, Munition, Leben und Panzer nimmst du mit, die Helmlampe ist ab hier immer dabei. Die Punkte zählen über beide Sohlen für die Rangliste.
+* BOOM 2026: Die Geschichte am Anfang ist angepasst: Jemand hat das Seil gekappt, der Korb ist auf die 4. Sohle gestürzt.
+* BOOM 2026: Neu auf der 3. Sohle: Förderbänder, die dich mitziehen, ein stockdunkler Streb, Werkstatt, Leitstand mit gelber Grubenmarke und der Bremsberg als Ausgang.
+* BOOM 2026: Neue Gegner: Hornisse (groß, zäh, sticht hart) und Aufseher (dicke Hornissen mit Minigun auf einer Maschinenbühne hinter Gitter: erst hörbar hochdrehen, dann Dauerfeuer, dann verschnaufen). 2 Aufseher auf Besucher und Kumpel, 3 ab Steiger.
+* BOOM 2026: Zwei geheime Waffen zum Suchen: der Brummer (Minigun mit sechs drehenden Läufen, nutzt Stachel-Munition, Taste 4) und der Abbauhammer (Presslufthammer, Taste 1 wechselt zwischen Faust und Hammer).
+* BOOM 2026: Level-Codes starten jetzt direkt die passende Sohle mit deiner Ausrüstung (ohne Rangliste). „Sohle neu starten“ auf der 3. Sohle ist ebenfalls ein Übungslauf ohne Rangliste.
 
 = 2.34.2 – 03.12.2026 =
 * BOOM 2026: Die zehnfache Schlagkraft vom Berserker-Honig endet jetzt zusammen mit den Boxhandschuhen (nach 20 Sekunden) und hält nicht mehr bis zum Ende der Sohle.

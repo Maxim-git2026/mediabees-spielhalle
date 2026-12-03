@@ -32,6 +32,8 @@
       function fire() {
         var wp = P.wp, W0 = WEAPONS[wp];
         if (P.cool > 0 || P.lower > 0.05) return;
+        /* Brummer schießt erst, wenn er hochgedreht ist (P.spin, siehe updatePlay) */
+        if (wp === 3 && P.spin < 1) return;
         if (W0.ammo) {
           var need = 1;
           if (P.ammo[W0.ammo] < need) { au.empty(); P.cool = 0.25; autoSwitch(); return; }
@@ -39,10 +41,13 @@
         }
         P.cool = W0.rate; P.anim = 0.0001; P.shots++;
         if (wp === 0) { au.fist(); P.punchAt = 0.12; return; }
-        P.flash = 0.07; st.lightFlash = 0.12;
-        if (wp === 1) au.pistol(); else { au.shotgun(); P.reload = 0; P.reloadAt = 0.35; if (!ctx.reduce) ctx.fx.shake(0.12, 4); }
-        P.kick = wp === 2 ? 1 : 0.4;
-        noiseAlert(wp === 2 ? 14 : 11);
+        if (wp === 4) { hammerHit(); return; }
+        P.flash = 0.07; st.lightFlash = wp === 3 ? 0.07 : 0.12;
+        if (wp === 1) au.pistol();
+        else if (wp === 3) { au.brummerShot(); if (!ctx.reduce && Math.random() < 0.3) ctx.fx.shake(0.06, 2); }
+        else { au.shotgun(); P.reload = 0; P.reloadAt = 0.35; if (!ctx.reduce) ctx.fx.shake(0.12, 4); }
+        P.kick = wp === 2 ? 1 : wp === 3 ? 0.3 : 0.4;
+        noiseAlert(wp === 2 ? 14 : wp === 3 ? 13 : 11);
         var slope = aimSlope(), sp = W0.spread * (wp === 1 && P.spreadT > 0 ? 1.8 : (wp === 1 ? 0.3 : 1));
         var any = false, heads = 0;
         for (var k = 0; k < W0.pellets; k++) {
@@ -79,15 +84,40 @@
           if (best.type) { var push = rage ? 0.5 : 0.15; move(best, Math.cos(P.a) * push, Math.sin(P.a) * push, best.d.r); }
         }
       }
+      /* Abbauhammer: Dauer-Nahkampf, solange gedrückt wird (rattert, hält Gegner fest) */
+      function hammerHit() {
+        var W4 = WEAPONS[4], best = null, bd = 99;
+        L.foes.forEach(function (f) {
+          if (f.dead || f.state === 'dying') return;
+          var dx = f.x - P.x, dy = f.y - P.y, d = Math.hypot(dx, dy);
+          var rel = Math.abs(angNorm(Math.atan2(dy, dx) - P.a));
+          if (d < W4.range + f.d.r && rel < 0.45 && d < bd && los(P.x, P.y, f.x, f.y)) { best = f; bd = d; }
+        });
+        L.decor.forEach(function (o) { if (o.d.barrel && !o.gone && o.boom < 0) { var d = Math.hypot(o.x - P.x, o.y - P.y), rel = Math.abs(angNorm(Math.atan2(o.y - P.y, o.x - P.x) - P.a)); if (d < 1.4 && rel < 0.45 && d < bd) { best = o; bd = d; } } });
+        if (!best) return;
+        au.hammerHit(); hurt(best, irnd(W4.dmin, W4.dmax), P);
+        if (best.type && !best.dead && best.state !== 'dying') best.painT = Math.max(best.painT || 0, 0.12);
+        if (Math.random() < 0.5) addFx('spritz', best.x - Math.cos(P.a) * 0.25, best.y - Math.sin(P.a) * 0.25, 0.42, 0.2);
+        if (!ctx.reduce && Math.random() < 0.4) ctx.fx.shake(0.06, 3);
+        P.hits++;
+      }
       function autoSwitch() {
-        if (P.has[2] && P.ammo.pol > 0) P.want = 2;
+        if (P.has[3] && P.ammo.sta > 0) P.want = 3;
+        else if (P.has[2] && P.ammo.pol > 0) P.want = 2;
         else if (P.ammo.sta > 0) P.want = 1;
-        else P.want = 0;
+        else P.want = P.has[4] ? 4 : 0;
       }
       function selectWeapon(n) {
-        if (n < 0 || n > 2 || !P.has[n] || P.dead) return;
-        if (n === P.wp && P.lower === 0) return;
+        if (n < 0 || n >= WEAPONS.length || !P.has[n] || P.dead) return;
+        if (n === P.want) return;
         P.want = n; au.menu();
+      }
+      /* Taste 1: Faust und Abbauhammer im Wechsel. Mit Hammer kommt zuerst der Hammer, im Berserker zuerst die Boxhandschuhe */
+      function selectSlot1() {
+        if (!P.has[4]) { selectWeapon(0); return; }
+        if (P.want === 4) selectWeapon(0);
+        else if (P.want === 0) selectWeapon(4);
+        else selectWeapon(P.rageT > 0 ? 0 : 4);
       }
       /* Auto-Feuer (Handy): liegt das Fadenkreuz auf einem wachen Gegner in Reichweite? */
       function autoTarget() {
@@ -97,7 +127,8 @@
       }
       function cycleWeapon(dir) {
         st.wbarT = 2.2; /* Waffenleiste zeigen (nur beim Mausrad bzw. Wechsel-Knopf) */
-        for (var k = 1; k <= 3; k++) { var n = (P.want + dir * k + 3) % 3; if (P.has[n] && (n === 0 || P.ammo[WEAPONS[n].ammo] > 0)) { selectWeapon(n); return; } }
+        var O = WEAPON_ORDER, pos = O.indexOf(P.want), m = O.length;
+        for (var k = 1; k <= m; k++) { var n = O[(pos + dir * k + m * 2) % m]; if (P.has[n] && (!WEAPONS[n].ammo || P.ammo[WEAPONS[n].ammo] > 0)) { selectWeapon(n); return; } }
       }
       /* Lärm weckt Gegner in der Nähe (über die Wegekarte, also nicht durch Wände) */
       function noiseAlert(range) {
@@ -123,7 +154,7 @@
         if (st.respT < D.respawn) return;
         st.respT = 0;
         var cand = L.foes.filter(function (f) {
-          return f.dead && f.key !== 'kami' && !isBoss(f.key) && L.time - (f.deadAt || 0) > 6 && Math.hypot(f.x - P.x, f.y - P.y) > 5;
+          return f.dead && f.key !== 'kami' && !f.d.gun && !isBoss(f.key) && L.time - (f.deadAt || 0) > 6 && Math.hypot(f.x - P.x, f.y - P.y) > 5;
         });
         for (var n = 0; n < 2 && cand.length; n++) {
           var f = cand.splice(Math.floor(Math.random() * cand.length), 1)[0], nf = newFoe(f.type, f.x, f.y);
@@ -197,11 +228,51 @@
           if (Math.random() < chance) damagePlayer(irnd(f.d.shot[0], f.d.shot[1]), f.x, f.y);
         }
       }
+      /* Aufseher: hochdrehen (hörbar) → Dauerfeuer → verschnaufen. Stehen auf ihrer Plattform und schieben sich nur seitlich */
+      function updateGunner(f, dt, dist) {
+        var G = f.d.gun, D = DIFFS[st.diff], sp = spatial(f.x, f.y);
+        if (f.painT > 0) f.painT -= dt;
+        if (f.atkT > 0) f.atkT -= dt;
+        f.sightT -= dt;
+        if (f.sightT <= 0) { f.sightT = 0.2; f.see = dist < 24 && los(f.x, f.y, P.x, P.y); if (f.see) { f.lx = P.x; f.ly = P.y; } }
+        if (!f.gunPh) f.gunPh = 'idle';
+        if (f.gunPh === 'idle') {
+          if (f.see) { f.gunPh = 'spin'; f.gunT0 = f.gunT = rnd(G.spin[0], G.spin[1]) / Math.max(1, D.speed * 0.9); au.foeSpin(sp.pan, Math.max(0.5, sp.vol), f.gunT); }
+        } else if (f.gunPh === 'spin') {
+          f.gunT -= dt;
+          if (f.gunT <= 0) { f.gunPh = 'fire'; f.gunT = G.fire; f.shotT = 0; }
+        } else if (f.gunPh === 'fire') {
+          f.gunT -= dt; f.shotT -= dt;
+          while (f.shotT <= 0) {
+            f.shotT += G.rate;
+            au.enemyShot('aufseher', sp.pan, sp.vol);
+            if (f.see && !P.dead) {
+              var moving = Math.hypot(P.vx, P.vy) > 1 ? 0.14 : 0;
+              var chance = clamp(0.38 - dist * 0.022 - moving + (D.aim || 0), 0.08, 0.8);
+              if (Math.random() < chance) damagePlayer(irnd(G.dmg[0], G.dmg[1]), f.x, f.y);
+              else if (Math.random() < 0.35) { var ma = Math.random() * TAU, mr = rnd(0.3, 0.9); addFx('puff', P.x + Math.cos(ma) * mr, P.y + Math.sin(ma) * mr, rnd(0.05, 0.5), 0.35); }
+            }
+          }
+          if (f.gunT <= 0) { f.gunPh = 'rest'; f.gunT = rnd(G.rest[0], G.rest[1]) * D.cool; }
+        } else if (f.gunPh === 'rest') {
+          f.gunT -= dt;
+          if (f.gunT <= 0) f.gunPh = 'idle';
+        }
+        /* langsam auf der Plattform hin und her (nicht beim Feuern) */
+        if (f.gunPh !== 'fire') {
+          f.strafeT -= dt;
+          if (f.strafeT <= 0) { f.strafe = -f.strafe; f.strafeT = rnd(1.2, 2.6); }
+          var ax = -(P.y - f.y) / (dist || 1), ay = (P.x - f.x) / (dist || 1);
+          if (!move(f, ax * f.strafe * f.d.speed * dt, ay * f.strafe * f.d.speed * dt, f.d.r)) f.strafe = -f.strafe;
+        }
+      }
       function updateFoe(f, dt) {
         f.t += dt;
         if (f.flashT > 0) f.flashT -= dt;
         if (f.state === 'dying') { f.dieT += dt; if (f.dieT > 0.5) { f.state = 'dead'; f.dead = true; } return; }
         if (f.dead) return;
+        /* Krabbler auf dem Förderband fahren mit */
+        if (!f.d.fly) { var fb = BELT_DIR[L.belt[Math.floor(f.y) * L.MW + Math.floor(f.x)]]; if (fb) move(f, fb[0] * BELT_SPEED * dt, fb[1] * BELT_SPEED * dt, f.d.r); }
         var dx = P.x - f.x, dy = P.y - f.y, dist = Math.hypot(dx, dy);
         f.z = f.d.z + (f.d.fly ? Math.sin(f.t * 3 + f.phase) * 0.05 : 0);
         if (f.state === 'idle') {
@@ -210,7 +281,8 @@
           return;
         }
         if (f.wake > 0) { f.wake -= dt; return; }
-        if (P.dead) { f.state = 'idle'; return; }
+        if (P.dead) { f.state = 'idle'; f.gunPh = null; return; }
+        if (f.d.gun) { updateGunner(f, dt, dist); return; }
         if (f.painT > 0) { f.painT -= dt; return; }
         if (f.atkT > 0) { f.atkT -= dt; return; }
         var D = DIFFS[st.diff], spd = f.d.speed * D.speed;
@@ -286,6 +358,9 @@
         P.vx += (tvx - P.vx) * Math.min(1, dt * 12); P.vy += (tvy - P.vy) * Math.min(1, dt * 12);
         if (!P.dead) {
           move(P, P.vx * dt, P.vy * dt, 0.27);
+          /* Förderband unter den Füßen zieht mit */
+          var bdir = BELT_DIR[L.belt[Math.floor(P.y) * L.MW + Math.floor(P.x)]];
+          if (bdir) { move(P, bdir[0] * BELT_SPEED * dt, bdir[1] * BELT_SPEED * dt, 0.27); P.onBelt = true; } else P.onBelt = false;
           /* gegen eine Tür laufen öffnet sie (praktisch am Handy) */
           if (len > 0.3) { var di = Math.floor(P.y + sa * 0.55 * Math.sign(fwd || 1)) * L.MW + Math.floor(P.x + ca * 0.55 * Math.sign(fwd || 1)); var dd = L.door[di]; if (dd && dd.kind !== 'S' && dd.state === 0) openDoor(dd); }
         }
@@ -311,7 +386,13 @@
         if (P.rageT > 0) P.rageT -= dt;
         /* Feuern (Maus, Strg oder Touch-Knopf gedrückt halten) */
         var auto = touchMode && set.autoFire && !P.dead && P.cool <= 0 && P.lower === 0 && (st.autoT = (st.autoT || 0) - dt) <= 0 && autoTarget();
-        if ((held.mouse || held.ControlLeft || held.ControlRight || held.KeyF || held.touchFire || auto) && !P.dead) { fire(); P.holdT = (P.holdT || 0) + dt; }
+        var trig = (held.mouse || held.ControlLeft || held.ControlRight || held.KeyF || held.touchFire || auto) && !P.dead;
+        /* Brummer: hochdrehen (0,4 s), nach dem Loslassen kurz nachdrehen */
+        if (P.wp === 3 && P.want === 3 && P.lower === 0 && trig && P.ammo.sta > 0) P.spin = Math.min(1, (P.spin || 0) + dt / WEAPONS[3].spin);
+        else P.spin = Math.max(0, (P.spin || 0) - dt / 0.7);
+        P.spinA = (P.spinA || 0) + dt * P.spin * 26;
+        au.motor(P.wp === 3 && !P.dead ? 'brummer' : P.wp === 4 && !P.dead && P.lower < 1 ? 'hammer' : null, P.wp === 3 ? P.spin : trig ? 1 : 0.22);
+        if (trig) { fire(); P.holdT = (P.holdT || 0) + dt; }
         else P.holdT = 0;
         /* Gesicht schaut ab und zu herum */
         P.lookT -= dt;
@@ -340,7 +421,8 @@
           var bl = L.balls[b]; bl.t += dt;
           bl.x += bl.vx * dt; bl.y += bl.vy * dt;
           var hitP = !P.dead && Math.hypot(bl.x - P.x, bl.y - P.y) < 0.38;
-          if (hitP || cellSolid(Math.floor(bl.x), Math.floor(bl.y)) || bl.t > 6) {
+          var bci = Math.floor(bl.y) * L.MW + Math.floor(bl.x);
+          if (hitP || (cellSolid(Math.floor(bl.x), Math.floor(bl.y)) && !L.grate[bci]) || bl.t > 6) {
             if (hitP) damagePlayer(irnd(8, 20), bl.x - bl.vx, bl.y - bl.vy);
             addFx('boomS', bl.x - bl.vx * 0.02, bl.y - bl.vy * 0.02, bl.z - 0.1, 0.3);
             var s3 = spatial(bl.x, bl.y); au.splat(s3.pan, s3.vol * 0.5);

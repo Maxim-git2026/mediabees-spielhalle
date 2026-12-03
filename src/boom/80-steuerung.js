@@ -1,26 +1,46 @@
 
       /* ---------------------------------------------------------------- Spiel starten: erst das Intro, dann die Sohle */
-      function startGame(diff) {
-        st.diff = diff; st.phase = 'intro'; st.introT = 0; st.introDone = -1;
-        showCodeInput(false);
+      /* Neues Spiel: Intro der 4. Sohle, dann Sohle für Sohle nach oben (Rangliste) */
+      function startGame(diff) { startRun(diff, 0, null, true); }
+      /* Lauf starten: n = Sohle (Index), kit = mitgebrachte Ausrüstung, ranked = zählt für die Rangliste */
+      function startRun(diff, n, kit, ranked) {
+        st.diff = diff; st.score = 0; st.ranked = ranked; st.runTime = st.runKills = st.runKillsT = st.runSec = st.runSecT = 0;
+        ctx.setScore(0);
+        showIntro(n, kit);
+      }
+      function showIntro(n, kit) {
+        st.lvl = n; st.kit = kit; st.phase = 'intro'; st.introT = 0; st.introDone = -1;
+        showCodeInput(false); releaseMouse();
         au.select(); au.music('level'); au.setIntensity(0);
       }
-      function introTotal() { return STORY.reduce(function (a, p) { return a + p.t.length + INTRO_PAUSE; }, 0); }
+      function curStory() { return LEVELS[st.lvl || 0].story || STORY; }
+      function introTotal() { return curStory().reduce(function (a, p) { return a + p.t.length + INTRO_PAUSE; }, 0); }
       var INTRO_RATE = 70, INTRO_PAUSE = 30;
       function introSkipOrGo() {
         if (st.introT * INTRO_RATE < introTotal()) { st.introT = introTotal() / INTRO_RATE + 0.01; au.menu(); }
-        else beginLevel(st.diff);
+        else beginLevel(st.diff, st.lvl, st.kit);
       }
-      function beginLevel(diff) {
-        lastDiff = diff;
-        st.diff = diff; st.score = 0; st.ended = false; st.msg = []; st.t = 0; st.lockMsgT = 0; st.killWin = 0; st.killWinT = 0; st.lightFlash = 0; st.exitT = 0; st.respT = 0; st.respSaid = false; st.combo = 0; st.comboT = 0; st.comboPop = 0;
-        ctx.setScore(0);
-        loadLevel(0);
+      /* Nach der Auswertung: nächste Sohle mit Ausrüstung, sonst Ende */
+      function tallyNext() {
+        if (st.tallyT <= 2.9) { st.tallyT = 3; return; }
+        if (L.n + 1 < LEVELS.length) showIntro(L.n + 1, kitOf(P));
+        else endRound();
+      }
+      function beginLevel(diff, n, kit) {
+        n = n || 0;
+        lastStart = { diff: diff, lvl: n, kit: kit ? JSON.parse(JSON.stringify(kit)) : null };
+        st.diff = diff; st.lvl = n; st.ended = false; st.msg = []; st.t = 0; st.lockMsgT = 0; st.killWin = 0; st.killWinT = 0; st.lightFlash = 0; st.exitT = 0; st.respT = 0; st.respSaid = false; st.combo = 0; st.comboT = 0; st.comboPop = 0;
+        if (st.ranked === undefined) st.ranked = true;
+        loadLevel(n);
+        applyKit(kit);
+        /* ab der 3. Sohle hat man die Helmlampe sowieso */
+        if (n > 0) P.lamp = true;
+        ctx.setScore(Math.round((st.score || 0) * DIFFS[diff].mult));
         showCodeInput(false);
         st.phase = 'play';
         au.select(); au.music('level');
-        ctx.fx.banner(LEVELS[0].name.toUpperCase(), '#FDC506');
-        msg('Glück auf, Kumpel! Finde den Förderkorb nach oben.', '#FDC506');
+        ctx.fx.banner(LEVELS[n].name.toUpperCase(), '#FDC506');
+        msg(LEVELS[n].start || 'Glück auf, Kumpel!', '#FDC506');
         lockMouse();
       }
       function lockMouse() {
@@ -56,9 +76,10 @@
           if (now > before && now < introTotal() && now % 2 === 0) au.type();
           /* Geräusche, wenn ein Absatz fertig erscheint */
           var acc = 0;
-          for (var i = 0; i < STORY.length; i++) {
-            acc += STORY[i].t.length;
-            if (before < acc && now >= acc && STORY[i].sfx) { if (STORY[i].sfx === 'buzz') au.buzz('wespe', 0, 1); else au.weapon(); }
+          var SY = curStory();
+          for (var i = 0; i < SY.length; i++) {
+            acc += SY[i].t.length;
+            if (before < acc && now >= acc && SY[i].sfx) { if (SY[i].sfx === 'buzz') au.buzz('wespe', 0, 1); else au.weapon(); }
             acc += INTRO_PAUSE;
           }
         }
@@ -77,6 +98,8 @@
         st.last = now;
         var turn = needTurn();
         if (!st.paused && !turn) update(dt);
+        /* Waffen-Motor still, sobald nicht gespielt wird (Pause, Menü, Tod, Auswertung) */
+        if (st.paused || turn || st.phase !== 'play' || st.menuOpen || (P && P.dead)) au.motor(null, 0);
         draw();
         if (turn) drawTurn();
         raf = requestAnimationFrame(frame);
@@ -125,7 +148,7 @@
           return;
         }
         if (st.phase === 'intro') { introSkipOrGo(); return; }
-        if (st.phase === 'tally') { if (st.tallyT > 2.9) endRound(); else st.tallyT = 3; return; }
+        if (st.phase === 'tally') { tallyNext(); return; }
         if (st.phase === 'dead') { if (P.deadT > 1.2) endRound(); return; }
         if (touchMode) {
           touchLayout();
@@ -203,16 +226,17 @@
           return false;
         }
         if (st.phase === 'intro') { if ((k === 'Enter' || c === 'Space' || k === 'Escape') && !e.repeat) introSkipOrGo(); return true; }
-        if (st.phase === 'tally') { if ((k === 'Enter' || c === 'Space') && !e.repeat) { if (st.tallyT > 2.9) endRound(); else st.tallyT = 3; } return true; }
+        if (st.phase === 'tally') { if ((k === 'Enter' || c === 'Space') && !e.repeat) tallyNext(); return true; }
         if (st.phase === 'dead') { if ((k === 'Enter' || c === 'Space') && P.deadT > 1.2) endRound(); return true; }
         if (st.phase !== 'play') return false;
         /* Tab = Pause (Esc beendet im Vollbild den Vollbildmodus), M = Karte; Esc und P gehen auch */
         if (c === 'Tab' || k === 'Escape' || c === 'KeyP') { if (!e.repeat) { st.mapOpen = false; openPause(); } return true; }
         if (c === 'KeyM') { if (!e.repeat) toggleMap(); return true; }
         if (/^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|ShiftLeft|ShiftRight)$/.test(c)) { held[c] = true; return true; }
-        if (c === 'Digit1' || c === 'Numpad1') { selectWeapon(0); return true; }
+        if (c === 'Digit1' || c === 'Numpad1') { if (!e.repeat) selectSlot1(); return true; }
         if (c === 'Digit2' || c === 'Numpad2') { selectWeapon(1); return true; }
         if (c === 'Digit3' || c === 'Numpad3') { selectWeapon(2); return true; }
+        if (c === 'Digit4' || c === 'Numpad4') { selectWeapon(3); return true; }
         if (c === 'KeyQ') { cycleWeapon(1); return true; }
         if ((c === 'KeyE' || c === 'Space') && !e.repeat) { useAction(); return true; }
         if (c === 'KeyF') { held.KeyF = true; return true; }
@@ -234,7 +258,11 @@
           ctx.setScore(0);
           ctx.stage.focus({ preventScroll: true });
           /* „Sohle neu starten“ aus dem Endbildschirm: gleiche Schwierigkeit, ohne Intro */
-          if (arg === 'restart') beginLevel(lastDiff); else au.music('title');
+          if (arg === 'restart' && lastStart) {
+            /* 4. Sohle neu = wie ein neues Spiel (Rangliste); spätere Sohle = Übung ohne Rangliste */
+            st.diff = lastStart.diff; st.score = 0; st.ranked = lastStart.lvl === 0; st.runTime = st.runKills = st.runKillsT = st.runSec = st.runSecT = 0;
+            beginLevel(lastStart.diff, lastStart.lvl, lastStart.kit);
+          } else au.music('title');
           raf = requestAnimationFrame(frame);
         },
         setPaused: function (on) {
@@ -254,9 +282,9 @@
         key: key,
         _debug: function () {
           return {
-            st: st, P: function () { return P; }, L: function () { return L; }, startGame: beginLevel, intro: startGame, fire: fire, useAction: useAction, finishLevel: finishLevel, set: set, unlocked: unlocked,
+            st: st, P: function () { return P; }, L: function () { return L; }, startGame: function (diff, n, kit) { st.score = 0; st.ranked = true; beginLevel(diff, n || 0, kit || null); }, intro: startGame, showIntro: showIntro, tallyNext: tallyNext, kitOf: function () { return kitOf(P); }, fire: fire, useAction: useAction, finishLevel: finishLevel, set: set, unlocked: unlocked,
             tp: function (x, y, a) { P.x = x; P.y = y; if (a !== undefined) P.a = a; }, hold: held,
-            give: function () { P.has = [true, true, true]; P.ammo.sta = 200; P.ammo.pol = 50; P.keys.red = true; P.lamp = true; },
+            give: function () { P.has = [true, true, true, true, true]; P.ammo.sta = 200; P.ammo.pol = 50; P.keys.red = true; P.keys.yellow = true; P.lamp = true; },
             god: function () { P.hp = 999999; }, drawFace: drawFace, au: au,
             aim: function (f, frac) { var d = Math.hypot(f.x - P.x, f.y - P.y); P.a = Math.atan2(f.y - P.y, f.x - P.x); P.pitch = ((f.z + f.d.h * frac) - 0.5) / d * proj; }
           };

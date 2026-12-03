@@ -11,12 +11,13 @@
         W = Math.round(clamp(cssW / (cssW > 900 ? 3 : 2.6), 200, 440));
         Hv = Math.max(100, Math.round(W * vh / cssW));
         lc.width = W; lc.height = Hv;
-        img = lg.createImageData(W, Hv); buf = new Uint32Array(img.data.buffer); zbuf = new Float32Array(W);
+        img = lg.createImageData(W, Hv); buf = new Uint32Array(img.data.buffer); zbuf = new Float32Array(W); pdep = new Float32Array(W * Hv);
+        grates = []; for (var gx = 0; gx < W; gx++) grates.push([]);
         proj = (W / 2) / 0.66;
         coneX = new Float32Array(W);
         for (var x = 0; x < W; x++) { var cx = (x - W / 2) / (W * 0.42); coneX[x] = cx * cx; }
       }
-      var coneX = null;
+      var coneX = null, pdep = null, grates = [];
 
       /* ---------------------------------------------------------------- Licht je Feld (jedes Bild neu: Flackern, Alarm, Mündungsfeuer) */
       function updateLight() {
@@ -82,8 +83,14 @@
           for (var x = 0; x < W; x++, fx += stx, fy += sty) {
             var ix = fx | 0, iy = fy | 0;
             if (fx < 0 || fy < 0 || ix >= MW || iy >= MH) { buf[row + x] = 0xff000000; continue; }
-            var i = iy * MW + ix, tex = (isF ? L.ftex[i] : L.ctex[i]) || fallback;
-            var c = tex[(((fy - iy) * 64) | 0) * 64 + (((fx - ix) * 64) | 0)];
+            var i = iy * MW + ix, tex = (isF ? L.ftex[i] : L.ctex[i]) || fallback, bt = isF ? L.belt[i] : 0, c;
+            if (bt) {
+              /* Förderband: Querleisten wandern in Laufrichtung (bei ← → wird die Textur quer gelesen) */
+              var bu = fx - ix, bv = fy - iy, bo = (st.t * BELT_SPEED) % 1;
+              if (bt === 1) bu = bu - bo; else if (bt === 2) bu = bu + bo; else if (bt === 3) bv = bv - bo; else bv = bv + bo;
+              bu -= Math.floor(bu); bv -= Math.floor(bv);
+              c = bt <= 2 ? tex[((bv * 64) | 0) + ((bu * 64) | 0) * 64] : tex[((bv * 64) | 0) * 64 + ((bu * 64) | 0)];
+            } else c = tex[(((fy - iy) * 64) | 0) * 64 + (((fx - ix) * 64) | 0)];
             var ffx = fx - ix, ffy = fy - iy, v0 = iy * VW + ix, a = (1 - ffx) * (1 - ffy), b = ffx * (1 - ffy), cc = (1 - ffx) * ffy, d = ffx * ffy;
             var lr = vR[v0] * a + vR[v0 + 1] * b + vR[v0 + VW] * cc + vR[v0 + VW + 1] * d;
             var lgg = vG[v0] * a + vG[v0 + 1] * b + vG[v0 + VW] * cc + vG[v0 + VW + 1] * d;
@@ -100,7 +107,8 @@
           var ddx = Math.abs(1 / (rdx || 1e-9)), ddy = Math.abs(1 / (rdy || 1e-9));
           var sx = rdx < 0 ? -1 : 1, sy = rdy < 0 ? -1 : 1;
           var sdx = rdx < 0 ? (P.x - mx) * ddx : (mx + 1 - P.x) * ddx, sdy = rdy < 0 ? (P.y - my) * ddy : (my + 1 - P.y) * ddy;
-          var side = 0, hit = false, dist = 30, tex2 = null, u = 0, prevDoor = null, guard = 0, hx = 0, hy = 0;
+          var side = 0, hit = false, dist = 30, tex2 = null, u = 0, prevDoor = null, guard = 0, hx = 0, hy = 0, gl = grates[x2];
+          gl.length = 0;
           while (guard++ < 128) {
             if (sdx < sdy) { sdx += ddx; mx += sx; side = 0; } else { sdy += ddy; my += sy; side = 1; }
             if (mx < 0 || my < 0 || mx >= MW || my >= MH) break;
@@ -113,6 +121,13 @@
               tex2 = prevDoor ? prevDoor.jamb : L.tex[ci];
               hx = P.x + rdx * (dist - 0.02); hy = P.y + rdy * (dist - 0.02);
               hit = true; break;
+            }
+            var gr = L.grate[ci];
+            if (gr && gl.length < 4) {
+              /* Gitter: Schnittpunkt merken und weiterlaufen (wird nach den Sprites gezeichnet) */
+              var gt, gh;
+              if (gr.hz) { gt = (my + 0.5 - P.y) / rdy; gh = P.x + rdx * gt; if (gt > 0 && Math.floor(gh) === mx) gl.push({ d: gt, u: gh - mx, hx: gh, hy: my + 0.5 - sy * 0.02, side: 1, tex: gr.tex }); }
+              else { gt = (mx + 0.5 - P.x) / rdx; gh = P.y + rdy * gt; if (gt > 0 && Math.floor(gh) === my) gl.push({ d: gt, u: gh - my, hx: mx + 0.5 - sx * 0.02, hy: gh, side: 0, tex: gr.tex }); }
             }
             var dr = L.door[ci];
             if (dr) {
@@ -135,7 +150,33 @@
             buf[y2 * W + x2] = shade(tex2[tv * 64 + tu], lr2 + lamp2, lg2 + lamp2 * 0.95, lb2 + lamp2 * 0.82);
           }
         }
+        if (L.hasGrate) for (var px = 0; px < W; px++) { var zz = zbuf[px]; for (var py = 0; py < Hv; py++) pdep[py * W + px] = zz; }
         renderSprites(dirX, dirY, plX, plY, hor);
+        if (L.hasGrate) renderGrates(hor);
+      }
+      /* Gitter von hinten nach vorn: nur wo kein Sprite davor steht (Tiefe je Pixel) */
+      function renderGrates(hor) {
+        for (var x = 0; x < W; x++) {
+          var gl = grates[x];
+          for (var k = gl.length - 1; k >= 0; k--) {
+            var e = gl[k], dist = e.d;
+            if (dist >= zbuf[x]) continue;
+            var lh = proj / dist, top = hor - lh * 0.5, y0 = Math.max(0, Math.ceil(top)), y1 = Math.min(Hv, Math.ceil(hor + lh * 0.5));
+            var tu = clamp((e.u * 64) | 0, 0, 63), Lw = lightAt(e.hx, e.hy), sd = e.side ? 0.82 : 1, fog = 1 / (1 + dist * 0.06), ld = lampDist(dist);
+            var lr = Lw[0] * fog * sd, lgr = Lw[1] * fog * sd, lb = Lw[2] * fog * sd, vstep = 64 / lh, tex = e.tex;
+            for (var y = y0; y < y1; y++) {
+              var pi = y * W + x;
+              if (pdep[pi] <= dist) continue;
+              var tv = ((y + 0.5 - top) * vstep) | 0; if (tv > 63) tv = 63; else if (tv < 0) tv = 0;
+              var c = tex[tv * 64 + tu];
+              if ((c >>> 24) < 128) continue;
+              var cyw = (y - hor) / (Hv * 0.55), cone = 1.25 - Math.sqrt(coneX[x] + cyw * cyw); cone = cone < 0 ? 0 : cone > 1 ? 1 : cone;
+              var lamp = cone * ld * sd;
+              buf[pi] = shade(c, lr + lamp, lgr + lamp * 0.95, lb + lamp * 0.82);
+              pdep[pi] = dist;
+            }
+          }
+        }
       }
 
       /* ---------------------------------------------------------------- Sprites */
@@ -154,9 +195,11 @@
         });
         L.items.forEach(function (it) { var s = SP[ITEMS[it.k].spr]; pushSpr(s, it.x, it.y, 0, 0.5, it.k === 'y' || it.k === 'z', false); });
         L.foes.forEach(function (f) {
-          var S = SP[f.key], img2, h = f.key === 'milbe' ? 0.36 : 0.66, z = f.key === 'milbe' ? 0 : f.z - 0.1, full = false;
+          var S = SP[f.key], img2, h = f.key === 'milbe' ? 0.36 : f.key === 'aufseher' ? 1.1 : f.key === 'hornisse' ? 0.76 : 0.66, z = f.key === 'milbe' ? 0 : f.z - 0.1, full = false;
           if (f.dead) { img2 = S.die[2]; z = 0; h = 0.55; }
           else if (f.state === 'dying') { img2 = S.die[Math.min(1, Math.floor(f.dieT / 0.2))]; }
+          else if (f.gunPh === 'fire') { img2 = Math.floor(t * 24) % 2 ? S.atk : S.fire; full = true; }
+          else if (f.gunPh === 'spin') { img2 = S.spin[Math.floor(t * (6 + 18 * Math.min(1, f.gunT0 > 0 ? 1 - f.gunT / f.gunT0 : 0))) % 3]; full = Math.sin(t * 20) > 0; }
           else if (f.atkT > 0) { img2 = S.atk; full = f.key === 'feuer' || f.key === 'wach' || f.key === 'flinte'; }
           else img2 = S.fly[Math.floor(t * (f.key === 'milbe' ? 10 : 16) + f.phase) % 2];
           pushSpr(img2, f.x, f.y, z, h, full, f.flashT > 0 || f.painT > 0);
@@ -201,6 +244,7 @@
               var c = im.px[v * im.w + u];
               if ((c >>> 24) < 128) continue;
               buf[y * W + x] = shade(c, lr, lgg, lb);
+              if (L.hasGrate) pdep[y * W + x] = sp.d;
             }
           }
         }

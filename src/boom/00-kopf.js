@@ -12,6 +12,10 @@
   /* Farbe im Puffer: 0xAABBGGRR (Little Endian ImageData) */
   function rgb(r, g, b) { return (255 << 24) | (b << 16) | (g << 8) | r; }
 
+  /* Kartenzeichen: Wände, Förderbänder (→ ← ↓ ↑) */
+  var WALLS = '#TLWBMKPXHZVE', BELTS = '><v^';
+  var BELT_DIR = [null, [1, 0], [-1, 0], [0, 1], [0, -1]], BELT_SPEED = 1.7;
+
   /* Schwierigkeitsgrade */
   var DIFFS = [
     { name: 'Besucher', sub: 'Halber Schaden, doppelte Munition', dmg: 0.5, speed: 0.85, cool: 1.35, ammo: 2, mult: 0.5 },
@@ -21,12 +25,18 @@
     { name: 'Malocher!', sub: 'Albtraum. Wespen auf Koffein', dmg: 2.2, speed: 1.4, cool: 0.5, ammo: 1, mult: 2.2, hp: 1.25, aim: 0.12, ball: 1.3, respawn: 10 }
   ];
 
-  /* Waffen: 0 Faust, 1 Stachler, 2 Pollenflinte */
+  /* Waffen: 0 Faust, 1 Stachler, 2 Pollenflinte, 3 Brummer (Geheimwaffe, dreht erst hoch), 4 Abbauhammer (Geheimwaffe, Taste 1 mit der Faust)
+     slot = Taste bzw. Platz in der Waffenleiste */
   var WEAPONS = [
-    { name: 'Faust', ammo: null, rate: 0.52, range: 1.15 },
-    { name: 'Stachler', ammo: 'sta', rate: 0.36, spread: 0.018, pellets: 1, dmin: 5, dmax: 15 },
-    { name: 'Pollenflinte', ammo: 'pol', rate: 0.95, spread: 0.1, pellets: 7, dmin: 5, dmax: 15 }
+    { name: 'Faust', ammo: null, rate: 0.52, range: 1.15, slot: 1 },
+    { name: 'Stachler', ammo: 'sta', rate: 0.36, spread: 0.018, pellets: 1, dmin: 5, dmax: 15, slot: 2 },
+    { name: 'Pollenflinte', ammo: 'pol', rate: 0.95, spread: 0.1, pellets: 7, dmin: 5, dmax: 15, slot: 3 },
+    { name: 'Brummer', ammo: 'sta', rate: 0.085, spread: 0.045, pellets: 1, dmin: 5, dmax: 11, spin: 0.4, slot: 4 },
+    { name: 'Abbauhammer', ammo: null, rate: 0.09, range: 1.3, dmin: 3, dmax: 9, slot: 1 }
   ];
+  /* Reihenfolge fürs Mausrad und die Waffenleiste (Plätze) */
+  var WEAPON_ORDER = [0, 4, 1, 2, 3];
+  var SLOTS = [[0, 4], [1], [2], [3]];
   var MAXAMMO = { sta: 200, pol: 50 };
 
   /* Gegner: hp, Tempo (Felder/s), Größe, Flughöhe (Unterkante, Augenhöhe 0,5), Punkte */
@@ -36,7 +46,10 @@
     3: { key: 'flinte', name: 'Flinten-Wespe', hp: 32, speed: 1.4, r: 0.3, h: 0.52, z: 0.2, shot: [3, 9], pellets: 3, pts: 250, fly: true, drop: 'pol' },
     4: { key: 'feuer', name: 'Feuerwespe', hp: 60, speed: 1.6, r: 0.3, h: 0.5, z: 0.28, ball: [8, 20], pts: 300, fly: true },
     5: { key: 'kami', name: 'Kamikaze-Wespe', hp: 14, speed: 3.6, r: 0.27, h: 0.44, z: 0.3, boom: 60, pts: 200, fly: true },
-    6: { key: 'milbe', name: 'Varroa-Milbe', hp: 7, speed: 3.1, r: 0.2, h: 0.2, z: 0, melee: [2, 5], pts: 50, fly: false }
+    6: { key: 'milbe', name: 'Varroa-Milbe', hp: 7, speed: 3.1, r: 0.2, h: 0.2, z: 0, melee: [2, 5], pts: 50, fly: false },
+    7: { key: 'hornisse', name: 'Hornisse', hp: 90, speed: 2.1, r: 0.36, h: 0.56, z: 0.26, melee: [10, 22], pts: 400, fly: true },
+    /* Aufseher: dreht die Minigun 1–2 s hoch (hörbar), feuert 4 s, verschnauft dann. Kartenzeichen 9 = nur ab „Steiger“ */
+    8: { key: 'aufseher', name: 'Aufseher', hp: 220, speed: 0.7, r: 0.44, h: 0.74, z: 0.16, gun: { spin: [1, 2], fire: 4, rate: 0.12, dmg: [3, 7], rest: [1.6, 2.6] }, pts: 1200, fly: true }
   };
 
   /* Gegenstände: was sie geben */
@@ -55,7 +68,10 @@
     z: { spr: 'berserk', msg: 'BERSERKER-HONIG! Fäuste raus!', berserk: true, hp: [100, 100] },
     y: { spr: 'lampe', msg: 'Helmlampe! Jetzt siehst du was.', lamp: true },
     r: { spr: 'marke', msg: 'Rote Grubenmarke', key: 'red' },
-    q: { spr: 'curry', msg: 'Currywurst Pommes Schranke!', hp: [50, 200], pts: 500 }
+    q: { spr: 'curry', msg: 'Currywurst Pommes Schranke!', hp: [50, 200], pts: 500 },
+    e: { spr: 'markeGelb', msg: 'Gelbe Grubenmarke', key: 'yellow' },
+    b: { spr: 'brummerItem', msg: 'DER BRUMMER! Halten, hochdrehen lassen, draufhalten.', weapon: 3, ammo: ['sta', 40] },
+    m: { spr: 'hammerItem', msg: 'Abbauhammer! Taste 1 wechselt zwischen Hammer und Faust.', weapon: 4 }
   };
   /* Feste Dinge: blockieren den Weg oder leuchten */
   var DECOR = { i: { spr: 'stempel', block: true, r: 0.22 }, n: { spr: 'lore', block: true, r: 0.42 }, o: { spr: 'fass', block: true, r: 0.3, barrel: true }, l: { spr: 'licht', block: false, light: true, hang: true } };
@@ -71,14 +87,24 @@
     x: { light: 0.36, tint: [1, 1, 1], floor: 'streifen', ceil: 'beton' },
     a: { light: 0.26, tint: [1.25, 0.7, 0.65], floor: 'platte', ceil: 'traeger', alarm: true },
     g: { light: 0.3, tint: [1.1, 0.95, 0.8], floor: 'beton', ceil: 'fels' },
-    r: { light: 0.1, tint: [1, 1, 1], floor: 'erde', ceil: 'fels' }
+    r: { light: 0.1, tint: [1, 1, 1], floor: 'erde', ceil: 'fels' },
+    /* 3. Sohle */
+    f: { light: 0.55, tint: [0.95, 1, 1.08], floor: 'beton', ceil: 'traeger' },
+    w: { light: 0.42, tint: [1.12, 1, 0.85], floor: 'beton', ceil: 'beton' },
+    b: { light: 0.16, tint: [1.05, 0.95, 0.85], floor: 'erde', ceil: 'fels' },
+    z: { light: 0.05, tint: [1, 0.92, 0.82], floor: 'kohle', ceil: 'schild' },
+    l: { light: 0.32, tint: [0.85, 1.05, 0.95], floor: 'platte', ceil: 'traeger' },
+    e: { light: 0.3, tint: [1.25, 0.7, 0.65], floor: 'gitter', ceil: 'traeger', alarm: true },
+    h: { light: 0.45, tint: [1, 1, 1], floor: 'streifen', ceil: 'beton' }
   };
   /* Level 1 „Einfahrt“: Wände # Fels, T Fliesen, L Spinde, W Holz, B Backstein, M Metall, K Förderkorb, P Poster, X Ausgangsschalter, D Tür, R rote Tür, S Geheimwand
      Gegner 1 Wespe, 2 Wach-Wespe, 3 Flinten-Wespe, 4 Feuerwespe, 5 Kamikaze-Wespe, 6 Varroa-Milbe
      Dinge a Stachel 10, A Stachel 50, c Pollen 4, C Pollen 20, F Pollenflinte, h Honigtropfen, j Honigglas, J Honigtopf, u Wachsplättchen, U Wachs-Panzer,
      z Berserker-Honig, y Helmlampe, r rote Grubenmarke, q Currywurst, o Grubengas-Fass, i Holzstempel, n Lore, l Lampe, p Start */
   var LEVEL1 = {
-    name: 'Sohle 1: Einfahrt', par: 240,
+    name: '4. Sohle: Einfahrt', par: 240,
+    start: 'Glück auf, Kumpel! Der Hauptschacht ist hin. Finde den Blindschacht nach oben.',
+    exit: 'Der kleine Korb im Blindschacht rumpelt los …',
     map: [
       '##BBBPBBB#####################BBBBBBBBBB',
       '##B.....B#####################Bc.......B',
@@ -149,7 +175,87 @@
       'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr'
     ]
   };
-  var LEVELS = [LEVEL1];
+  /* Level 2 „3. Sohle: Streb“: neue Wände H Kohleflöz, Z Schildausbau, V Stahlbogen, E Schaltschrank, I Gitter (durchsichtig), Y gelbe Tür,
+     Förderbänder > < v ^ (ziehen mit), 7 Hornisse, 8 Aufseher, 9 Aufseher erst ab Steiger, e gelbe Grubenmarke, b Brummer, m Abbauhammer */
+  var LEVEL2 = {
+    name: '3. Sohle: Streb', par: 300, keys: ['yellow'],
+    start: 'Auf zum Bremsberg! Der Weg führt durch den Leitstand, und der ist gelb verriegelt.',
+    exit: 'Der Wagen am Bremsberg zieht an …',
+    map: [
+      '##############################################',
+      '#WWWWWWW######################################',
+      '#WJ...hW#######MMMMMMMMMMMMMMMMMMM#HHHHHHHHHHH',
+      '#W..m..W#######M.................M#Z5.v.eHA.AH',
+      '#W.....W#######M.........9.......M#Zl.v.5H.b.H',
+      '#W..l..W#######M...8..........8..M#Z.iv..H.l.H',
+      '#W....hW#######M.................M#Z..v7.H.U.H',
+      'BBEESBBBBEEBBB#MIIIIIIIIIIIIIIIIIM#Z..v..HHSHH',
+      'Buu.........AB#M.................M#Z6.v..HH.H#',
+      'B.......3..o.B#M..o.....l......1.MMZ.iv6.HH.H#',
+      'B...2........B#M.l..2............Y....v..HH.H#',
+      'B............B#E............n....MMZ3.v..HHhH#',
+      'E.....l..C...B#M....n...o.......CM#Z..v.1HH.H#',
+      'E............B#E.............2...M#Z.iv.zHH.H#',
+      'B............B#M......i...i......P#Z..v..HH.H#',
+      'B..66..i..2..B#P.1.............l.M#Z1.v..S..H#',
+      'B.66.......o.B#MJ......a........oM#Z..vh.H####',
+      'B............B#MMMMMMMMM.MMMMMMMMM#Z.iv..H####',
+      'BBPBBBDBPBBBPBB#######K.l.K########Z..v66H####',
+      'B...........a.B#######K...K########Z6.v..H####',
+      'B.nl.....2....B#######KKXKK########Z6.v..H####',
+      'B.........1...BVVVVVVVVVVVVVVVVVVVVV.ivl.H####',
+      'B...............a...7....1..4..j...5..v.aH####',
+      'B...........7..<<<<<<<<<<<<<<<<<<<<<<<<<<H####',
+      'B...1..........<<<<<<<<<<<<<<<<<<<<<<<<<<H####',
+      'B.................l...c....l..7..1.5.....H####',
+      'B......l...1..BVVVVVVVVVVVVVVVVVVVVVVZZZZH####',
+      'B.j...........B###############################',
+      'B...........n.B###############################',
+      'BBKKDKKBBBBBBBB###############################',
+      '##K...K#######################################',
+      '##K.p.K#######################################',
+      '##K...K#######################################',
+      '##KKKKK#######################################'
+    ],
+    /* Zonen: c Korb, f Füllort, w Werkstatt, g Geheim, b Bandstrecke, z Streb, l Leitstand, e Plattform, h Bremsberg */
+    zone: [
+      'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+      'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+      'rrgggggrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+      'rrgggggrrrrrrrrreeeeeeeeeeeeeeeeerrrzzzzzrgggr',
+      'rrgggggrrrrrrrrreeeeeeeeeeeeeeeeerrrzzzzzrgggr',
+      'rrgggggrrrrrrrrreeeeeeeeeeeeeeeeerrrzzzzzrgggr',
+      'rrgggggrrrrrrrrreeeeeeeeeeeeeeeeerrrzzzzzrgggr',
+      'rrrrwrrrrrrrrrrreeeeeeeeeeeeeeeeerrrzzzzzrrgrr',
+      'rwwwwwwwwwwwwrrrlllllllllllllllllrrrzzzzzrrgrr',
+      'rwwwwwwwwwwwwrrrlllllllllllllllllrrrzzzzzrrgrr',
+      'rwwwwwwwwwwwwrrrlllllllllllllllllrzzzzzzzrrgrr',
+      'rwwwwwwwwwwwwrrrlllllllllllllllllrrrzzzzzrrgrr',
+      'rwwwwwwwwwwwwrrrlllllllllllllllllrrrzzzzzrrgrr',
+      'rwwwwwwwwwwwwrrrlllllllllllllllllrrrzzzzzrrgrr',
+      'rwwwwwwwwwwwwrrrlllllllllllllllllrrrzzzzzrrgrr',
+      'rwwwwwwwwwwwwrrrlllllllllllllllllrrrzzzzzzggrr',
+      'rwwwwwwwwwwwwrrrlllllllllllllllllrrrzzzzzrrrrr',
+      'rwwwwwwwwwwwwrrrrrrrrrrrhrrrrrrrrrrrzzzzzrrrrr',
+      'rrrrrrrrrrrrrrrrrrrrrrrhhhrrrrrrrrrrzzzzzrrrrr',
+      'rfffffffffffffrrrrrrrrrhhhrrrrrrrrrrzzzzzrrrrr',
+      'rfffffffffffffrrrrrrrrrrrrrrrrrrrrrrzzzzzrrrrr',
+      'rfffffffffffffrrrrrrrrrrrrrrrrrrrrrrzzzzzrrrrr',
+      'rffffffffffffffbbbbbbbbbbbbbbbbbbbbbzzzzzrrrrr',
+      'rffffffffffffffbbbbbbbbbbbbbbbbbbbbbzzzzzrrrrr',
+      'rffffffffffffffbbbbbbbbbbbbbbbbbbbbbzzzzzrrrrr',
+      'rffffffffffffffbbbbbbbbbbbbbbbbbbbbbzzzzzrrrrr',
+      'rfffffffffffffrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+      'rfffffffffffffrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+      'rfffffffffffffrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+      'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+      'rrrcccrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+      'rrrcccrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+      'rrrcccrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+      'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr'
+    ]
+  };
+  var LEVELS = [LEVEL1, LEVEL2];
 
   /* Gegner-Akte (im Pausenmenü, wie ein Bordcomputer): Einträge erscheinen, sobald man einen Gegner erledigt hat.
      Bosse (boss: true) stehen schon drin, sobald sie auftauchen. */
@@ -159,7 +265,9 @@
     { key: 'flinte', type: 3, name: 'Flinten-Wespe', threat: 3, text: 'Vorarbeiterin mit Pollenflinte. Aus der Nähe richtig unangenehm.', tip: 'Abstand halten und zuerst erledigen.' },
     { key: 'feuer', type: 4, name: 'Feuerwespe', threat: 3, text: 'Heißblütig und zäh. Wirft Feuerbälle, die man zum Glück kommen sieht.', tip: 'Seitlich ausweichen, dann zurückschießen. Braucht ein paar Treffer mehr.' },
     { key: 'kami', type: 5, name: 'Kamikaze-Wespe', threat: 4, text: 'Trägt Dynamit und hat nichts zu verlieren. Piept immer schneller, je näher sie kommt.', tip: 'Aus der Ferne abschießen! Ihre Explosion erwischt auch andere Gegner in der Nähe.' },
-    { key: 'milbe', type: 6, name: 'Varroa-Milbe', threat: 1, text: 'Kleiner Plagegeist, kommt nie allein. Krabbelt gern im Dunkeln herum.', tip: 'Eine einzelne ist ungefährlich, mehrere sind eine Qual.' }
+    { key: 'milbe', type: 6, name: 'Varroa-Milbe', threat: 1, text: 'Kleiner Plagegeist, kommt nie allein. Krabbelt gern im Dunkeln herum.', tip: 'Eine einzelne ist ungefährlich, mehrere sind eine Qual.' },
+    { key: 'hornisse', type: 7, name: 'Hornisse', threat: 3, text: 'Die große Schwester der Wespe. Doppelt so groß, dreimal so schlecht gelaunt, und ihr Stich sitzt.', tip: 'Nicht in eine Ecke drängen lassen. Die Pollenflinte aus mittlerer Nähe wirkt Wunder.' },
+    { key: 'aufseher', type: 8, name: 'Aufseher', threat: 5, text: 'Die Aufseher der Gelb-Schwarz AG. Dick, faul und mit einer Minigun. Thronen auf ihren Maschinenbühnen und lassen andere schuften.', tip: 'Wenn es lauter brummt, sofort in Deckung! Nach dem Dauerfeuer müssen sie verschnaufen, das ist dein Moment.' }
   ];
 
   /* Intro (Story vom Nutzer, überarbeitet): s = Stil (head, em, big), sfx = Geräusch beim Erscheinen */
@@ -167,11 +275,24 @@
     { t: 'Ruhrgebiet, 2026.', s: 'head' },
     { t: 'Die letzte Zeche im Revier soll dichtmachen. Ein Konzern hat sie für ’n Appel und ’n Ei gekauft: die Gelb-Schwarz AG. Feine Anzüge, große Versprechen, alle haben unterschrieben.' },
     { t: 'Nur einer nicht. Du bist der letzte Steiger im Revier. Du hast von Anfang an gerochen, dass da was faul ist. Die wollen das Revier nicht retten. Die wollen die Kohle. Alles. Für sich.' },
-    { t: 'Nach der Spätschicht nickst du im Förderkorb kurz ein. Als du aufwachst, steht der Korb tief unten auf Sohle 1. Das Licht flackert. Es ist still. Zu still.' },
+    { t: 'Nach der Spätschicht nickst du im Förderkorb kurz ein. Dann ein Ruck. Jemand hat das Seil gekappt! Der Korb rauscht in die Tiefe und schlägt auf der 4. Sohle auf, tausend Meter unter der Erde.' },
+    { t: 'Du lebst. Der Hauptschacht nicht. Das Licht flackert. Es ist still. Zu still.' },
     { t: 'Dann hörst du es: ein Summen.', s: 'em', sfx: 'buzz' },
     { t: 'Die Gelb-Schwarz AG war nie ein Konzern.', s: 'em' },
     { t: 'Glück auf, Kumpel.', s: 'big', sfx: 'riff' }
   ];
+
+  /* Zwischen-Geschichte vor der 3. Sohle */
+  var STORY2 = [
+    { t: '3. Sohle.', s: 'head' },
+    { t: 'Der kleine Korb im Blindschacht rumpelt nach oben und bleibt mit einem Ruck stehen. Weiter geht es nicht: Über dir ist der Schacht mit Waben zugekleistert.' },
+    { t: 'Irgendwo laufen Maschinen. Förderbänder rattern, der Hobel frisst sich durch die Kohle. Diese Sohle ist seit Jahren stillgelegt.', sfx: 'buzz' },
+    { t: 'Die Gelb-Schwarz AG fördert. Für sich.', s: 'em' },
+    { t: 'Auf zum Bremsberg!', s: 'big', sfx: 'riff' }
+  ];
+  LEVEL1.story = STORY; LEVEL2.story = STORY2;
+  /* Name einer Sohle für Texte, auch wenn sie noch nicht gebaut ist (Index 0 = 4. Sohle … 4 = Übertage) */
+  function sohleName(n) { return n >= 4 ? 'Übertage' : (4 - n) + '. Sohle'; }
 
   /* Pixel-Schrift 3×5 für die Statusleiste (wie früher) */
   var FONT = {
@@ -212,6 +333,8 @@
     var bits = codeBits([[d.level, 3], [d.diff, 2], [d.weapons, 3], [clamp(d.hp, 1, 200), 8], [clamp(d.ar, 0, 200), 8], [clamp(d.sta, 0, 200), 8], [clamp(d.pol, 0, 50), 6], [d.unlock ? 1 : 0, 1]]);
     var sum = codeSum(bits);
     bits = bits.concat(codeBits([[sum, 9]]));
+    /* freies Bit hinter der Prüfsumme: Abbauhammer (alte Codes haben hier 0) */
+    bits.push(d.hammer ? 1 : 0);
     while (bits.length % 5) bits.push(0);
     var out = '';
     for (var i = 0; i < bits.length; i += 5) {
@@ -237,5 +360,6 @@
     var sum = take(9);
     if (codeSum(bits.slice(0, 39)) !== sum || CODE_WORDS[sum % 8] !== word) return null;
     if (d.hp < 1 || d.hp > 200 || d.ar > 200 || d.sta > 200) return null;
+    d.hammer = !!bits[48];
     return d;
   }
