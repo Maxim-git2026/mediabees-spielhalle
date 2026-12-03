@@ -950,6 +950,9 @@
     duration: 0,
     multiTouch: true,
     ownPause: true,
+    /* Endbildschirm: „Nochmal spielen“ führt ins Hauptmenü, dazu direkt neu einfahren */
+    againLabel: 'Hauptmenü',
+    endActions: [{ label: 'Sohle neu starten', arg: 'restart' }],
     startText: 'Die Wespen haben die alte Zeche übernommen. Du fährst als Kumpel mit Grubenhelm ein. Am PC mit Maus und WASD, am Handy quer halten. Ton an für die volle Dröhnung!',
     help: {
       legend: [],
@@ -986,6 +989,7 @@
       var cssW = 0, cssH = 0, dpr = 1, W = 320, Hv = 180, hudH = 60, img = null, buf = null, zbuf = null, proj = 1;
       var raf = 0, held = {}, selfUnlock = false, locked = false, touchMode = false;
       var unlocked = { malocher: false };
+      var lastDiff = 1; /* für „Sohle neu starten“ im Endbildschirm */
       var st = fresh();
       var L = null; /* aktuelles Level */
       var P = null; /* Spielfigur */
@@ -2391,6 +2395,7 @@
         else beginLevel(st.diff);
       }
       function beginLevel(diff) {
+        lastDiff = diff;
         st.diff = diff; st.score = 0; st.ended = false; st.msg = []; st.t = 0; st.lockMsgT = 0; st.killWin = 0; st.killWinT = 0; st.lightFlash = 0; st.exitT = 0;
         ctx.setScore(0);
         loadLevel(0);
@@ -2604,14 +2609,15 @@
       draw();
 
       return {
-        start: function () {
+        start: function (arg) {
           cancelAnimationFrame(raf);
           st = fresh(); st.on = true; st.last = performance.now();
           held = {}; touches = {}; joy = null; look = null; touchMode = ctx.touch();
           layout(); ensureArt();
           ctx.setScore(0);
-          au.music('title');
           ctx.stage.focus({ preventScroll: true });
+          /* „Sohle neu starten“ aus dem Endbildschirm: gleiche Schwierigkeit, ohne Intro */
+          if (arg === 'restart') beginLevel(lastDiff); else au.music('title');
           raf = requestAnimationFrame(frame);
         },
         setPaused: function (on) {

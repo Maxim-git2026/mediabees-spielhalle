@@ -293,6 +293,17 @@
     var startTitle = $('[data-start-title]'), startText = $('[data-start-text]'), helpBoxes = $$('[data-help]');
     var rankEl = $('[data-rank]'), resultEl = $('[data-result]'), statsEl = $('[data-stats]'), ctaEl = $('[data-cta]');
     var btnStart = $('[data-start]'), btnResume = $('[data-resume]'), btnRestart = $('[data-restart]'), btnAgain = $('[data-again]');
+    /* Endbildschirm: Eintragen nur auf Knopfdruck (sonst tippt man beim Weiterspielen aus Versehen ins Namensfeld),
+       dazu eigene Knöpfe des Spiels (z. B. BOOM: Sohle neu starten) */
+    var btnEnter = document.createElement('button'), endExtras = [];
+    btnEnter.type = 'button'; btnEnter.className = 'mb4-btn mb4-btn--main mb4-btn--sm mb4-enter'; btnEnter.hidden = true;
+    btnAgain.parentNode.insertBefore(btnEnter, btnAgain);
+    function againMain(on) { btnAgain.classList.toggle('mb4-btn--main', on); btnAgain.classList.toggle('mb4-btn--line', !on); }
+    btnEnter.addEventListener('click', function () {
+      btnEnter.hidden = true; againMain(true);
+      entryBlocked(false); form.hidden = false;
+      inName.focus({ preventScroll: true });
+    });
     var btnHelp = $('[data-help-btn]'), btnPause = $('[data-pause]'), btnSound = $('[data-sound]'), btnFs = $('[data-fs]');
     var topGame = $('[data-top-game]'), form = $('[data-entry]'), entryText = $('[data-entry-text]');
     var inName = $('#mb4-name'), inHp = $('#mb4-website'), btnSubmit = $('[data-submit]');
@@ -743,7 +754,7 @@
             S.lastName = name;
             if (d.top) S.tops[round.gid] = d.top;
             if (d.rank) S.ownIds[round.gid] = d.id;
-            form.hidden = true;
+            form.hidden = true; btnEnter.hidden = true; againMain(true);
             renderTop(round.gid);
             renderPodium(round.gid, 0);
             var txt = d.rank ? 'Eingetragen! Du bist auf Platz ' + d.rank + '.' : (d.message || 'Knapp vorbei, die Top 10 haben sich gerade geändert.');
@@ -758,7 +769,8 @@
     });
 
     /* Runden */
-    function startRound() {
+    function startRound(arg) {
+      if (typeof arg !== 'string') arg = undefined;
       var g = S.game;
       if (!g || !S.inst) return;
       if (S.running && S.inst.abort) S.inst.abort();
@@ -777,7 +789,7 @@
       round.p = ticket();
       S.round = round;
       S.running = true; S.paused = false;
-      form.hidden = true; setFeedback('');
+      form.hidden = true; btnEnter.hidden = true; setFeedback('');
       btnPause.disabled = false; renderPause();
       elMsg.classList.remove('is-on');
       showView(null);
@@ -785,7 +797,7 @@
       if (g.duration) setTime(g.duration, g.duration);
       stage.classList.add('is-running');
       ensureVisible();
-      S.inst.start();
+      S.inst.start(arg);
       announce(g.title + ' läuft.');
     }
 
@@ -823,11 +835,21 @@
       if (stats && stats.headline) { rankEl.textContent = stats.headline; resultEl.textContent = stats.line || ''; }
       ctaEl.textContent = g.cta.text;
       ctaEl.href = HOME + g.cta.path;
-      form.hidden = true;
+      form.hidden = true; btnEnter.hidden = true; againMain(true);
+      btnAgain.textContent = g.againLabel || 'Nochmal spielen';
+      endExtras.forEach(function (b) { b.parentNode.removeChild(b); });
+      endExtras = (g.endActions || []).map(function (a) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'mb4-btn mb4-btn--line mb4-btn--sm'; b.textContent = a.label;
+        b.addEventListener('click', function () { startRound(a.arg); });
+        btnAgain.parentNode.insertBefore(b, btnAgain);
+        return b;
+      });
       renderPodium(gid, 0);
       showView('end');
       tone(440, 660, 0.15, 'triangle', 0.07); tone(660, 880, 0.25, 'triangle', 0.07, 0.15);
-      btnAgain.focus({ preventScroll: true });
+      /* Kein Knopf im Fokus: Wer noch Enter/Leertaste drückt, löst sonst aus Versehen etwas aus */
+      rankEl.setAttribute('tabindex', '-1'); rankEl.focus({ preventScroll: true });
 
       var base = 'Runde vorbei. ' + score + ' Punkte, ' + rank[1] + '.';
       /* Rangliste frisch holen, falls andere gerade nachgelegt haben */
@@ -838,9 +860,8 @@
           entryText.textContent = 'Das reicht für Platz ' + pl + '! Trag dich ein.';
           if (S.lastName && !inName.value) inName.value = S.lastName;
           renderPodium(gid, score);
-          entryBlocked(false);
-          form.hidden = false;
-          inName.focus({ preventScroll: true });
+          btnEnter.textContent = '🏆 In die Rangliste (Platz ' + pl + ')';
+          btnEnter.hidden = false; againMain(false);
           announce(base + ' Das reicht für Platz ' + pl + ' der Rangliste.');
         } else if (!round.token && qualifies(gid, score)) {
           /* Kein Ticket vom Server: Grund zeigen statt das Feld still wegzulassen */

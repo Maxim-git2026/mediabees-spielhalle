@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.32.1
+Stable tag: 2.33.0
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,11 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.33.0 – 03.12.2026 =
+* Alle Spiele: Am Ende springt das Namensfeld nicht mehr von selbst auf. Wer es in die Top 10 schafft, bekommt einen Knopf „In die Rangliste“ und entscheidet selbst.
+* BOOM 2026: Am Ende gibt es „Sohle neu starten“ (gleiche Schwierigkeit, ohne Intro) und „Hauptmenü“.
+* Bienen-Blitz: Falsches Kabel geschnitten = der große Atompilz wie beim roten Knopf.
 
 = 2.32.1 – 03.12.2026 =
 * BOOM 2026: Texte überarbeitet (Starttext, Gegenstände, Tipps in der Gegner-Akte, Sprüche). Neuer Todes-Spruch „DU BIST TOT! (peinlich)“.

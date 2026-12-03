@@ -20,6 +20,7 @@
 }
 #mb404 *,#mb404 *::before,#mb404 *::after{box-sizing:border-box}
 #mb404 [hidden]{display:none!important}
+#mb404 .mb4-rank:focus{outline:none}
 #mb404 .mb4-wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:clamp(40px,6vw,72px)}
 html.mb4-noscroll,html.mb4-noscroll body{overflow:hidden!important}
 

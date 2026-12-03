@@ -12,6 +12,7 @@
         else beginLevel(st.diff);
       }
       function beginLevel(diff) {
+        lastDiff = diff;
         st.diff = diff; st.score = 0; st.ended = false; st.msg = []; st.t = 0; st.lockMsgT = 0; st.killWin = 0; st.killWinT = 0; st.lightFlash = 0; st.exitT = 0;
         ctx.setScore(0);
         loadLevel(0);
@@ -225,14 +226,15 @@
       draw();
 
       return {
-        start: function () {
+        start: function (arg) {
           cancelAnimationFrame(raf);
           st = fresh(); st.on = true; st.last = performance.now();
           held = {}; touches = {}; joy = null; look = null; touchMode = ctx.touch();
           layout(); ensureArt();
           ctx.setScore(0);
-          au.music('title');
           ctx.stage.focus({ preventScroll: true });
+          /* „Sohle neu starten“ aus dem Endbildschirm: gleiche Schwierigkeit, ohne Intro */
+          if (arg === 'restart') beginLevel(lastDiff); else au.music('title');
           raf = requestAnimationFrame(frame);
         },
         setPaused: function (on) {

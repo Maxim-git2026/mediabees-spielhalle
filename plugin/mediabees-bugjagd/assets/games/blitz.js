@@ -322,8 +322,8 @@
           st.lives--;
           var boom = st.m.boom;
           ctx.fx.shake(boom ? 0.5 : 0.25, boom ? 14 : 7); ctx.fx.flash('255,74,61', boom ? 1 : 0.6);
-          if (boom && st.gm.id === 'nopush') {
-            /* Der rote Knopf: richtig große Explosion mit Pilzwolke */
+          if (boom && (st.gm.id === 'nopush' || st.gm.id === 'wire')) {
+            /* Roter Knopf oder falsches Kabel: richtig große Explosion mit Pilzwolke */
             st.nuke = st.t;
             ctx.fx.shake(1.3, 24);
             ctx.tone(90, 20, 1.6, 'sawtooth', 0.09); ctx.tone(55, 18, 1.8, 'square', 0.07, 0.05); ctx.tone(180, 40, 0.8, 'sawtooth', 0.05, 0.1);
