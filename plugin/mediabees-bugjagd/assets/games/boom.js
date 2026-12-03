@@ -2026,13 +2026,12 @@
         g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
         g.font = '900 ' + Math.round(size) + 'px Poppins, sans-serif';
         g.lineJoin = 'round';
-        var gr = g.createLinearGradient(0, cy - size / 2, 0, cy + size / 2);
-        gr.addColorStop(0, '#FFF3A0'); gr.addColorStop(0.35, '#FDC506'); gr.addColorStop(0.7, '#FF7A1A'); gr.addColorStop(1, '#B3261E');
+        var gr = g.createLinearGradient(0, -size * 0.42, 0, size * 0.42); /* gezeichnet wird verschoben um (cx, cy) */
+        gr.addColorStop(0, '#FFF3A0'); gr.addColorStop(0.1, '#FFFFFF'); gr.addColorStop(0.16, '#FFE97A'); gr.addColorStop(0.35, '#FDC506'); gr.addColorStop(0.7, '#FF7A1A'); gr.addColorStop(1, '#B3261E');
         g.save(); g.translate(cx, cy); g.scale(1.12, 1); g.transform(1, 0, -0.12, 1, 0, 0);
         g.lineWidth = size * 0.16; g.strokeStyle = '#120806'; g.strokeText('BOOM', 0, 0);
         g.lineWidth = size * 0.06; g.strokeStyle = '#5A1A08'; g.strokeText('BOOM', 0, 0);
         g.fillStyle = gr; g.fillText('BOOM', 0, 0);
-        g.globalAlpha = 0.45; g.fillStyle = '#FFFFFF'; g.fillRect(-size * 1.4, -size * 0.36, size * 2.8, size * 0.05); g.globalAlpha = 1;
         g.restore();
         g.font = '900 ' + Math.round(size * 0.34) + 'px Poppins, sans-serif';
         g.lineWidth = size * 0.06; g.strokeStyle = '#120806'; g.strokeText('2026', cx + size * 1.2, cy + size * 0.5);

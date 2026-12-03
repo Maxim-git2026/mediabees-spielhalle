@@ -24,6 +24,7 @@ Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, rein
 = 2.34.1 – 03.12.2026 =
 * BOOM 2026: Pause jetzt mit Tab (Esc und P gehen auch). Esc beendet im Vollbild sonst den Vollbildmodus. In Chrome und Edge öffnet Esc im Vollbild jetzt auch das Pausenmenü, zum Verlassen des Vollbilds Esc lange drücken.
 * BOOM 2026: Karte (Grubenplan) nur noch mit M. In Menüs geht Tab einen Schritt zurück.
+* BOOM 2026: Weißer Strich über dem Logo im Hauptmenü entfernt. Das Logo hat jetzt den Feuer-Verlauf von Gelb nach Rot, der vorher fehlte.
 * Bienen-Blitz: Musik deutlich lauter (mit Begrenzer, damit nichts übersteuert).
 
 = 2.34.0 – 03.12.2026 =
