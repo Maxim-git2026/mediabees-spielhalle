@@ -60,9 +60,10 @@
           n: n, lv: lv, MW: MW, MH: MH, solid: new Uint8Array(N), tex: new Array(N), door: new Array(N), zone: new Array(N),
           ftex: new Array(N), ctex: new Array(N), lampL: new Float32Array(N), cellR: new Float32Array(N), cellG: new Float32Array(N), cellB: new Float32Array(N),
           vR: new Float32Array((MW + 1) * (MH + 1)), vG: new Float32Array((MW + 1) * (MH + 1)), vB: new Float32Array((MW + 1) * (MH + 1)),
-          ents: [], foes: [], items: [], decor: [], fx: [], balls: [], flow: new Int16Array(N), flowT: 0,
+          ents: [], foes: [], items: [], decor: [], fx: [], balls: [], flow: new Int16Array(N), flowT: 0, seen: new Uint8Array(N),
           kills: 0, killsTotal: 0, itemsGot: 0, itemsTotal: 0, secrets: 0, secretsTotal: 0, time: 0, exitOn: false, alarmT: 0
         };
+        st.mapOpen = false;
         var posters = 0, lamps = [];
         for (var y = 0; y < MH; y++) for (var x = 0; x < MW; x++) {
           var i = y * MW + x, c = lv.map[y][x], z = ZONES[lv.zone[y][x]] || ZONES.r;

@@ -150,7 +150,8 @@
   };
   var LEVELS = [LEVEL1];
 
-  /* Gegner-Akte (im Pausenmenü, wie ein Bordcomputer): Einträge erscheinen, sobald man einem Gegner begegnet ist */
+  /* Gegner-Akte (im Pausenmenü, wie ein Bordcomputer): Einträge erscheinen, sobald man einen Gegner erledigt hat.
+     Bosse (boss: true) stehen schon drin, sobald sie auftauchen. */
   var AKTE = [
     { key: 'wespe', type: 1, name: 'Wespe', threat: 2, text: 'Fußvolk der Gelb-Schwarz AG. Schnell, nervig und sticht zu, sobald sie dich erreicht.', tip: 'Rückwärts laufen und mit dem Stachler draufhalten. Die Faust geht auch, kostet aber Nerven.' },
     { key: 'wach', type: 2, name: 'Wach-Wespe', threat: 2, text: 'Der Werkschutz der AG, mit eigenem Stachler. Schießt lieber aus sicherer Entfernung.', tip: 'Hinter Ecken in Deckung gehen. Lässt beim Zerplatzen ihren Stachler fallen, also Munition!' },
@@ -925,6 +926,7 @@
       /* Vorderschaft aus Holz */
       g.fillStyle = '#7A5030'; g.beginPath(); g.moveTo(-20 * u, -6 * u); g.lineTo(20 * u, -6 * u); g.lineTo(16 * u, -28 * u); g.lineTo(-16 * u, -28 * u); g.fill();
       g.fillStyle = '#5A3818'; for (var i2 = 0; i2 < 4; i2++) g.fillRect(-14 * u, (-24 + i2 * 5) * u, 28 * u, Math.max(1, u));
+      sleeve(g, -W * 0.46, 64 * u, -26 * u, -12 * u, 18 * u);
       glove(g, -22 * u, -16 * u, 13 * u, 0.5);
       g.restore();
       sleeve(g, W * 0.88, H + 14 * u, cx2 + 18 * u, cy2 + 8 * u, 20 * u);
@@ -1001,9 +1003,10 @@
           n: n, lv: lv, MW: MW, MH: MH, solid: new Uint8Array(N), tex: new Array(N), door: new Array(N), zone: new Array(N),
           ftex: new Array(N), ctex: new Array(N), lampL: new Float32Array(N), cellR: new Float32Array(N), cellG: new Float32Array(N), cellB: new Float32Array(N),
           vR: new Float32Array((MW + 1) * (MH + 1)), vG: new Float32Array((MW + 1) * (MH + 1)), vB: new Float32Array((MW + 1) * (MH + 1)),
-          ents: [], foes: [], items: [], decor: [], fx: [], balls: [], flow: new Int16Array(N), flowT: 0,
+          ents: [], foes: [], items: [], decor: [], fx: [], balls: [], flow: new Int16Array(N), flowT: 0, seen: new Uint8Array(N),
           kills: 0, killsTotal: 0, itemsGot: 0, itemsTotal: 0, secrets: 0, secretsTotal: 0, time: 0, exitOn: false, alarmT: 0
         };
+        st.mapOpen = false;
         var posters = 0, lamps = [];
         for (var y = 0; y < MH; y++) for (var x = 0; x < MW; x++) {
           var i = y * MW + x, c = lv.map[y][x], z = ZONES[lv.zone[y][x]] || ZONES.r;
@@ -1324,6 +1327,7 @@
           if (c >= 0 && c <= range) wake(f, rnd(0.05, 0.4));
         }
       }
+      function isBoss(key) { var a = AKTE.filter(function (x) { return x.key === key; })[0]; return !!(a && a.boss); }
       function spot(f) {
         if (seen[f.key]) return;
         seen[f.key] = true;
@@ -1332,7 +1336,7 @@
       }
       function wake(f, delay) {
         if (f.state !== 'idle') return;
-        spot(f);
+        if (isBoss(f.key)) spot(f);
         f.state = 'chase'; f.wake = delay || 0; f.cool = rnd(0.6, 1.4) * DIFFS[st.diff].cool;
         var sp = spatial(f.x, f.y); au.buzz(f.key, sp.pan, sp.vol);
         if (f.key === 'kami' && !f.screamed) { f.screamed = true; au.scream(sp.pan, sp.vol); }
@@ -1364,7 +1368,7 @@
       function killFoe(f, src) {
         f.state = 'dying'; f.dieT = 0;
         var sp = spatial(f.x, f.y); au.splat(sp.pan, sp.vol); au.gibs(sp.pan, sp.vol * 0.6);
-        L.kills++;
+        L.kills++; spot(f);
         if (src !== 'self') addScore(f.d.pts);
         if (f.d.drop === 'sta') L.items.push({ k: 'G', x: f.x, y: f.y, t: 0, dropped: true });
         if (f.d.drop === 'pol') L.items.push({ k: P.has[2] ? 'c' : 'F', x: f.x, y: f.y, t: 0, dropped: true });
@@ -1654,6 +1658,7 @@
             if (sdx < sdy) { sdx += ddx; mx += sx; side = 0; } else { sdy += ddy; my += sy; side = 1; }
             if (mx < 0 || my < 0 || mx >= MW || my >= MH) break;
             var ci = my * MW + mx;
+            L.seen[ci] = 1;
             if (L.solid[ci]) {
               dist = side === 0 ? sdx - ddx : sdy - ddy;
               var wx = side === 0 ? P.y + dist * rdy : P.x + dist * rdx; wx -= Math.floor(wx);
@@ -1762,7 +1767,7 @@
         /* Fadenkreuz und Waffe auf den kleinen Puffer (Pixel-Look) */
         if (!P.dead) {
           var bx = ctx.reduce ? 0 : Math.cos(P.bob) * 6 * P.bobAmt, by = ctx.reduce ? 0 : Math.abs(Math.sin(P.bob)) * 5 * P.bobAmt + P.kick * 6;
-          drawWeapon(lg, W, Hv, P.wp, { anim: P.anim, flash: P.flash > 0, bobX: bx, bobY: by, lower: P.lower, rage: P.rageT > 0, box: P.berserk > 0, reload: P.reload || 0 });
+          drawWeapon(lg, W, Hv, P.wp, { anim: P.anim, flash: P.flash > 0, bobX: bx, bobY: by, lower: P.lower, rage: P.rageT > 0, box: P.rageT > 0 && (P.rageT > 2 || Math.sin(st.t * 18) > 0), reload: P.reload || 0 });
           lg.fillStyle = 'rgba(255,255,255,0.75)';
           var cx = Math.round(W / 2), cy = Math.round(Hv / 2);
           lg.fillRect(cx - 3, cy, 2, 1); lg.fillRect(cx + 2, cy, 2, 1); lg.fillRect(cx, cy - 3, 1, 2); lg.fillRect(cx, cy + 2, 1, 2);
@@ -1776,6 +1781,7 @@
         if (P.rageT > 0) { g.fillStyle = 'rgba(229,50,45,' + Math.min(0.22, P.rageT * 0.03) + ')'; g.fillRect(0, 0, cssW, vh); }
         if (P.hp < 25 && !P.dead) { var pulse = 0.18 + Math.sin(st.t * 6) * 0.08; var vg = g.createRadialGradient(cssW / 2, vh / 2, vh * 0.3, cssW / 2, vh / 2, cssW * 0.7); vg.addColorStop(0, 'rgba(120,0,0,0)'); vg.addColorStop(1, 'rgba(160,0,0,' + pulse + ')'); g.fillStyle = vg; g.fillRect(0, 0, cssW, vh); }
         if (P.dead) { g.fillStyle = 'rgba(120,0,0,' + Math.min(0.6, P.deadT * 0.4) + ')'; g.fillRect(0, 0, cssW, vh); }
+        if (st.mapOpen && !P.dead) drawMap(vh);
         drawHud();
         /* Meldungen oben links (Pixel-Schrift wie früher) */
         var s = Math.max(2, Math.round(cssW / 400));
@@ -1896,9 +1902,11 @@
         btn.use = { x: right ? cssW - r * 3.4 : r * 3.4, y: vh - r * 0.9, r: r * 0.62 };
         btn.swap = { x: right ? cssW - r * 1.5 : r * 1.5, y: vh - r * 3.6, r: r * 0.55 };
         btn.pause = { x: cssW - 26, y: Math.max(26, vh * 0.12), r: 18 };
+        btn.map = { x: cssW - 72, y: btn.pause.y, r: 18 };
       }
       function drawTouch() {
         touchLayout();
+        var mb = btn.map; g.globalAlpha = st.mapOpen ? 0.9 : 0.6; g.beginPath(); g.arc(mb.x, mb.y, mb.r, 0, TAU); g.fillStyle = '#3A3F46'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#FDC506'; g.stroke(); g.globalAlpha = 1; mapIcon(mb.x, mb.y, mb.r * 0.5);
         var pb = btn.pause; g.globalAlpha = 0.6; g.beginPath(); g.arc(pb.x, pb.y, pb.r, 0, TAU); g.fillStyle = '#3A3F46'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#FDC506'; g.stroke(); g.globalAlpha = 1; g.fillStyle = '#FFF'; g.fillRect(pb.x - pb.r * 0.35, pb.y - pb.r * 0.4, pb.r * 0.25, pb.r * 0.8); g.fillRect(pb.x + pb.r * 0.1, pb.y - pb.r * 0.4, pb.r * 0.25, pb.r * 0.8);
         [['fire', '#E5322D'], ['use', '#3A3F46'], ['swap', '#3A3F46']].forEach(function (b) {
           var o = btn[b[0]];
@@ -1915,6 +1923,81 @@
           var vh = cssH - hudH; g.globalAlpha = 0.6; g.fillStyle = '#FFF'; g.font = '700 13px Poppins, sans-serif'; g.textAlign = 'center';
           g.fillText('Daumen hier: laufen', set.joyLeft ? cssW * 0.22 : cssW * 0.78, vh * 0.72); g.fillText('Wischen: umsehen', cssW * 0.5, vh * 0.3); g.globalAlpha = 1;
         }
+      }
+
+
+      /* ---------------------------------------------------------------- Grubenplan (Karte): nur gesehene Felder, Geheimwände bleiben Wände bis zum Fund */
+      function mapIcon(x, y, s) {
+        g.save(); g.lineWidth = Math.max(1.2, s * 0.18); g.strokeStyle = '#FFF'; g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(x - s, y - s * 0.7); g.lineTo(x - s * 0.33, y - s); g.lineTo(x + s * 0.33, y - s * 0.7); g.lineTo(x + s, y - s); g.lineTo(x + s, y + s * 0.7); g.lineTo(x + s * 0.33, y + s); g.lineTo(x - s * 0.33, y + s * 0.7); g.lineTo(x - s, y + s); g.closePath(); g.stroke();
+        g.beginPath(); g.moveTo(x - s * 0.33, y - s); g.lineTo(x - s * 0.33, y + s * 0.7); g.moveTo(x + s * 0.33, y - s * 0.7); g.lineTo(x + s * 0.33, y + s); g.stroke();
+        g.restore();
+      }
+      function toggleMap() {
+        if (st.phase !== 'play' || P.dead) return;
+        st.mapOpen = !st.mapOpen; au.menu();
+      }
+      function mapWall(i) { if (L.solid[i]) return true; var d = L.door[i]; return !!(d && d.kind === 'S' && !d.found); }
+      function drawMap(vh) {
+        var MW = L.MW, MH = L.MH, u = clamp(cssH / 560, 0.62, 1.15);
+        g.fillStyle = 'rgba(6,8,10,0.86)'; g.fillRect(0, 0, cssW, vh);
+        /* Kopfzeile: Name links, Zahlen darunter bzw. rechts */
+        var top = 12 * u, small = cssW < 620;
+        g.textBaseline = 'top'; g.textAlign = 'left';
+        g.font = '900 ' + Math.round(15 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#FDC506';
+        g.fillText('GRUBENPLAN · ' + L.lv.name.toUpperCase(), 14, top, cssW * (small ? 0.9 : 0.45));
+        var stats = [['Wespen', L.kills + '/' + L.killsTotal], ['Gegenstände', L.itemsGot + '/' + L.itemsTotal], ['Geheimnisse', L.secrets + '/' + L.secretsTotal], ['Zeit', fmtT(L.time)]];
+        g.font = '700 ' + Math.round(12.5 * u) + 'px Poppins, sans-serif';
+        var parts = stats.map(function (s) { return s[0] + ' ' + s[1]; }), line = parts.join('   ·   ');
+        if (small) { g.fillStyle = '#F2E9D0'; g.fillText(line, 14, top + 22 * u, cssW - 28); }
+        else { g.textAlign = 'right'; g.fillStyle = '#F2E9D0'; g.fillText(line, cssW - (touchMode ? 100 : 14), top + 2 * u, cssW * 0.52); }
+        var head = top + (small ? 44 : 28) * u, foot = 22 * u;
+        /* Maßstab: ganze Sohle passt ins Bild */
+        var cs = Math.min((cssW - 28) / MW, (vh - head - foot - 8) / MH), ox = (cssW - cs * MW) / 2, oy = head + (vh - head - foot - cs * MH) / 2;
+        cs = Math.max(2, cs);
+        /* Boden gesehener Felder */
+        g.fillStyle = 'rgba(253,197,6,0.09)';
+        for (var y = 0; y < MH; y++) for (var x = 0; x < MW; x++) { var i = y * MW + x; if (L.seen[i] && !mapWall(i)) g.fillRect(ox + x * cs, oy + y * cs, cs + 0.5, cs + 0.5); }
+        /* Wände als Linien zwischen begehbar und fest */
+        var lw = Math.max(1.5, cs * 0.16);
+        g.lineCap = 'round';
+        function edges(color, test) {
+          g.strokeStyle = color; g.lineWidth = lw; g.beginPath();
+          for (var y = 0; y < MH; y++) for (var x = 0; x < MW; x++) {
+            var i = y * MW + x; if (!L.seen[i] || mapWall(i)) continue;
+            var X = ox + x * cs, Y = oy + y * cs;
+            if (y > 0 && test(i - MW)) { g.moveTo(X, Y); g.lineTo(X + cs, Y); }
+            if (y < MH - 1 && test(i + MW)) { g.moveTo(X, Y + cs); g.lineTo(X + cs, Y + cs); }
+            if (x > 0 && test(i - 1)) { g.moveTo(X, Y); g.lineTo(X, Y + cs); }
+            if (x < MW - 1 && test(i + 1)) { g.moveTo(X + cs, Y); g.lineTo(X + cs, Y + cs); }
+          }
+          g.stroke();
+        }
+        edges('#FDC506', function (j) { return mapWall(j) && j !== L.exitCell; });
+        if (L.exitCell >= 0) edges('#7CFF8A', function (j) { return j === L.exitCell; });
+        /* Türen: Strich quer durchs Feld */
+        for (var k = 0; k < MW * MH; k++) {
+          var d = L.door[k]; if (!d || !L.seen[k] || (d.kind === 'S' && !d.found)) continue;
+          var dx = ox + d.x * cs, dy = oy + d.y * cs;
+          g.strokeStyle = d.kind === 'R' ? '#FF5A4C' : d.kind === 'S' ? '#7CFF8A' : '#C98A48'; g.lineWidth = lw * 1.4; g.beginPath();
+          if (d.hz) { g.moveTo(dx, dy + cs / 2); g.lineTo(dx + cs, dy + cs / 2); } else { g.moveTo(dx + cs / 2, dy); g.lineTo(dx + cs / 2, dy + cs); }
+          g.stroke();
+        }
+        /* Gesehene Grubenmarken */
+        L.items.forEach(function (it) {
+          if (it.taken || it.k !== 'r' || !L.seen[Math.floor(it.y) * MW + Math.floor(it.x)]) return;
+          g.fillStyle = '#FF5A4C'; g.beginPath(); g.arc(ox + it.x * cs, oy + it.y * cs, Math.max(3, cs * 0.3), 0, TAU); g.fill();
+        });
+        /* Du: Pfeil in Blickrichtung, blinkt leicht */
+        var px = ox + P.x * cs, py = oy + P.y * cs, s = Math.max(6, cs * 0.75);
+        g.save(); g.translate(px, py); g.rotate(P.a);
+        g.globalAlpha = 0.75 + 0.25 * Math.sin(st.t * 8);
+        g.beginPath(); g.moveTo(s, 0); g.lineTo(-s * 0.7, -s * 0.6); g.lineTo(-s * 0.35, 0); g.lineTo(-s * 0.7, s * 0.6); g.closePath();
+        g.fillStyle = '#FFFFFF'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#111'; g.stroke();
+        g.restore(); g.globalAlpha = 1;
+        /* Legende unten */
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 ' + Math.round(11 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.65)';
+        g.fillText((touchMode ? 'Karten-Knopf: schließen' : 'Tab oder M: schließen') + '  ·  Grün = Förderkorb  ·  Rot = Grubenmarke/Tür  ·  Nur was du gesehen hast', cssW / 2, vh - foot / 2 - 2, cssW - 20);
       }
 
       /* ---------------------------------------------------------------- Titel, Menüs, Auswertung (gestochen scharf auf der großen Leinwand) */
@@ -1963,7 +2046,7 @@
           { t: 'Mitwirkende', go: function () { go('credits'); } }
         ];
         if (m === 'diff') {
-          var l = DIFFS.map(function (d, i) { return { t: d.name, sub: d.sub, go: function () { startGame(i); } }; });
+          var l = DIFFS.map(function (d, i) { return { t: d.name, sub: d.sub, go: function () { st.pendDiff = i; go('look', 1); } }; });
           if (!unlocked.malocher) l.pop();
           l.push({ t: 'Zurück', go: back });
           return l;
@@ -1979,6 +2062,7 @@
         if (m === 'ctrl') return ctrlRows().concat([{ t: 'Zurück', go: back }]);
         if (m === 'audio') return audioRows().concat([{ t: 'Zurück', go: back }]);
         if (m === 'skin') return [skinRow(), { t: 'Zurück', go: back }];
+        if (m === 'look') return [skinRow(), { t: 'Einfahren!', sub: DIFFS[st.pendDiff || 0].name, go: function () { startGame(st.pendDiff || 0); } }, { t: 'Zurück', go: back }];
         if (m === 'akte') {
           var list = akteList();
           if (!list.length) return [{ t: 'Zurück', go: back }];
@@ -2033,7 +2117,7 @@
         au.menu();
       }
       var PAGES = {
-        controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo · Esc: Pause'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen und zielen (auch nach oben/unten) · Auto-Feuer schießt, wenn das Fadenkreuz auf einer Wespe liegt', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln'], ['Tipps', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.', 'Auf den Kopf zielen: Kopftreffer machen deutlich mehr Schaden.']],
+        controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Tab oder M: Grubenplan (Karte) · Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo · Esc: Pause'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen und zielen (auch nach oben/unten) · Auto-Feuer schießt, wenn das Fadenkreuz auf einer Wespe liegt', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln · Karten-Knopf oben rechts: Grubenplan'], ['Tipps', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.', 'Auf den Kopf zielen: Kopftreffer machen deutlich mehr Schaden.']],
         credits: [['BOOM 2026', 'Eine MediaBees-Produktion. Glück auf!'], ['Crew', 'Sprücheklopfer · Die Maschine · Allesmacher', 'und der Rest vom Bienenstock'], ['Sound', 'Alle Riffs selbst gebaut, live im Browser erzeugt'], ['Danke', 'an alle Kumpel, die sich in die Zeche trauen']]
       };
       function drawMenu() {
@@ -2048,7 +2132,7 @@
         drawBody(m, items, y0, u, m === 'main' || m === 'diff');
         if (m === 'main') { g.font = '600 ' + Math.round(11.5 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.55)'; g.fillText(ctx.touch() ? 'Antippen zum Auswählen · Handy quer halten' : 'Pfeiltasten + Enter oder Maus · Ton an für die volle Dröhnung', cssW / 2, cssH - 16); }
       }
-      var MENU_NAMES = { settings: 'Einstellungen', ctrl: 'Steuerung', audio: 'Audio', skin: 'Kumpel-Look', controls: 'Tastenbelegung', akte: 'Gegner-Akte', credits: 'Mitwirkende', diff: 'Schwierigkeit', code: 'Level-Code' };
+      var MENU_NAMES = { settings: 'Einstellungen', ctrl: 'Steuerung', audio: 'Audio', skin: 'Kumpel-Look', controls: 'Tastenbelegung', akte: 'Gegner-Akte', credits: 'Mitwirkende', diff: 'Schwierigkeit', code: 'Level-Code', look: 'Wie siehst du aus?' };
       function drawBody(m, items, y0, u, big) {
         g.textAlign = 'center'; g.textBaseline = 'middle';
         if (m === 'akte') y0 = drawAkte(y0, u);
@@ -2062,7 +2146,7 @@
           });
           y0 = st.menuOpen ? y + 6 * u : Math.max(y, cssH * 0.82);
         }
-        if (m === 'skin') {
+        if (m === 'skin' || m === 'look') {
           /* Große Vorschau, wechselt durch die Gesichtsausdrücke */
           var ex = [{}, { smirk: true }, { grin: true }, { hurt: 2, look: -1 }, { pain: true, hurt: 1 }][Math.floor(st.titleT / 1.2) % 5];
           var fs = Math.min(cssH * 0.16, 90) / 24;
@@ -2093,7 +2177,7 @@
         var list = akteList();
         if (!list.length) {
           g.font = '700 ' + Math.round(15 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#F2E9D0';
-          wrap('Noch keine Einträge. Sobald du einem Gegner begegnest, landet er hier, mit Tipps, wie man ihn erledigt.', cssW / 2, y0 + 10 * u, Math.min(cssW - 40, 520), 21 * u);
+          wrap('Noch keine Einträge. Sobald du einen Gegner erledigt hast, landet er hier, mit Tipps, wie man ihn am besten erwischt.', cssW / 2, y0 + 10 * u, Math.min(cssW - 40, 520), 21 * u);
           return y0 + 80 * u;
         }
         var a = list[clamp(st.akteI || 0, 0, list.length - 1)], d = FOES[a.type];
@@ -2426,6 +2510,7 @@
           try { cv.setPointerCapture(e.pointerId); } catch (err) {}
           var vh = cssH - hudH;
           if (Math.hypot(p.x - btn.pause.x, p.y - btn.pause.y) < btn.pause.r * 1.5) { touches[e.pointerId] = 'tap'; openPause(); return; }
+          if (Math.hypot(p.x - btn.map.x, p.y - btn.map.y) < btn.map.r * 1.4) { touches[e.pointerId] = 'tap'; toggleMap(); return; }
           if (Math.hypot(p.x - btn.fire.x, p.y - btn.fire.y) < btn.fire.r * 1.3) { touches[e.pointerId] = 'fire'; held.touchFire = true; return; }
           if (Math.hypot(p.x - btn.use.x, p.y - btn.use.y) < btn.use.r * 1.35) { touches[e.pointerId] = 'tap'; useAction(); return; }
           if (Math.hypot(p.x - btn.swap.x, p.y - btn.swap.y) < btn.swap.r * 1.35) { touches[e.pointerId] = 'tap'; cycleWeapon(1); return; }
@@ -2487,6 +2572,8 @@
           var n = menuItems().length;
           if (c === 'ArrowUp' || c === 'KeyW') { st.sel = (st.sel - 1 + n) % n; au.menu(); return true; }
           if (c === 'ArrowDown' || c === 'KeyS') { st.sel = (st.sel + 1) % n; au.menu(); return true; }
+          /* Im Look-Menü ändern ◀ ▶ immer die Hautfarbe, die Auswahl bleibt auf „Einfahren!“ */
+          if (st.menu === 'look' && (c === 'ArrowLeft' || c === 'KeyA' || c === 'ArrowRight' || c === 'KeyD')) { var s0 = st.sel; activate(0, c === 'ArrowLeft' || c === 'KeyA' ? -1 : 1); st.sel = s0; return true; }
           if (c === 'ArrowLeft' || c === 'KeyA') { activate(st.sel, -1); return true; }
           if (c === 'ArrowRight' || c === 'KeyD') { activate(st.sel, 1); return true; }
           if (k === 'Enter' || c === 'Space') { if (!e.repeat) activate(st.sel, 0); return true; }
@@ -2498,6 +2585,8 @@
         if (st.phase === 'dead') { if ((k === 'Enter' || c === 'Space') && P.deadT > 1.2) endRound(); return true; }
         if (st.phase !== 'play') return false;
         if (k === 'Escape') { openPause(); return true; }
+        if ((c === 'Tab' || c === 'KeyM') && !e.repeat) { toggleMap(); return true; }
+        if (c === 'Tab') return true;
         if (/^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|ShiftLeft|ShiftRight)$/.test(c)) { held[c] = true; return true; }
         if (c === 'Digit1' || c === 'Numpad1') { selectWeapon(0); return true; }
         if (c === 'Digit2' || c === 'Numpad2') { selectWeapon(1); return true; }

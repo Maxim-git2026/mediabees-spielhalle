@@ -150,7 +150,8 @@
   };
   var LEVELS = [LEVEL1];
 
-  /* Gegner-Akte (im Pausenmenü, wie ein Bordcomputer): Einträge erscheinen, sobald man einem Gegner begegnet ist */
+  /* Gegner-Akte (im Pausenmenü, wie ein Bordcomputer): Einträge erscheinen, sobald man einen Gegner erledigt hat.
+     Bosse (boss: true) stehen schon drin, sobald sie auftauchen. */
   var AKTE = [
     { key: 'wespe', type: 1, name: 'Wespe', threat: 2, text: 'Fußvolk der Gelb-Schwarz AG. Schnell, nervig und sticht zu, sobald sie dich erreicht.', tip: 'Rückwärts laufen und mit dem Stachler draufhalten. Die Faust geht auch, kostet aber Nerven.' },
     { key: 'wach', type: 2, name: 'Wach-Wespe', threat: 2, text: 'Der Werkschutz der AG, mit eigenem Stachler. Schießt lieber aus sicherer Entfernung.', tip: 'Hinter Ecken in Deckung gehen. Lässt beim Zerplatzen ihren Stachler fallen, also Munition!' },

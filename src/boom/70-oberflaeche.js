@@ -7,7 +7,7 @@
         /* Fadenkreuz und Waffe auf den kleinen Puffer (Pixel-Look) */
         if (!P.dead) {
           var bx = ctx.reduce ? 0 : Math.cos(P.bob) * 6 * P.bobAmt, by = ctx.reduce ? 0 : Math.abs(Math.sin(P.bob)) * 5 * P.bobAmt + P.kick * 6;
-          drawWeapon(lg, W, Hv, P.wp, { anim: P.anim, flash: P.flash > 0, bobX: bx, bobY: by, lower: P.lower, rage: P.rageT > 0, box: P.berserk > 0, reload: P.reload || 0 });
+          drawWeapon(lg, W, Hv, P.wp, { anim: P.anim, flash: P.flash > 0, bobX: bx, bobY: by, lower: P.lower, rage: P.rageT > 0, box: P.rageT > 0 && (P.rageT > 2 || Math.sin(st.t * 18) > 0), reload: P.reload || 0 });
           lg.fillStyle = 'rgba(255,255,255,0.75)';
           var cx = Math.round(W / 2), cy = Math.round(Hv / 2);
           lg.fillRect(cx - 3, cy, 2, 1); lg.fillRect(cx + 2, cy, 2, 1); lg.fillRect(cx, cy - 3, 1, 2); lg.fillRect(cx, cy + 2, 1, 2);
@@ -21,6 +21,7 @@
         if (P.rageT > 0) { g.fillStyle = 'rgba(229,50,45,' + Math.min(0.22, P.rageT * 0.03) + ')'; g.fillRect(0, 0, cssW, vh); }
         if (P.hp < 25 && !P.dead) { var pulse = 0.18 + Math.sin(st.t * 6) * 0.08; var vg = g.createRadialGradient(cssW / 2, vh / 2, vh * 0.3, cssW / 2, vh / 2, cssW * 0.7); vg.addColorStop(0, 'rgba(120,0,0,0)'); vg.addColorStop(1, 'rgba(160,0,0,' + pulse + ')'); g.fillStyle = vg; g.fillRect(0, 0, cssW, vh); }
         if (P.dead) { g.fillStyle = 'rgba(120,0,0,' + Math.min(0.6, P.deadT * 0.4) + ')'; g.fillRect(0, 0, cssW, vh); }
+        if (st.mapOpen && !P.dead) drawMap(vh);
         drawHud();
         /* Meldungen oben links (Pixel-Schrift wie früher) */
         var s = Math.max(2, Math.round(cssW / 400));
@@ -141,9 +142,11 @@
         btn.use = { x: right ? cssW - r * 3.4 : r * 3.4, y: vh - r * 0.9, r: r * 0.62 };
         btn.swap = { x: right ? cssW - r * 1.5 : r * 1.5, y: vh - r * 3.6, r: r * 0.55 };
         btn.pause = { x: cssW - 26, y: Math.max(26, vh * 0.12), r: 18 };
+        btn.map = { x: cssW - 72, y: btn.pause.y, r: 18 };
       }
       function drawTouch() {
         touchLayout();
+        var mb = btn.map; g.globalAlpha = st.mapOpen ? 0.9 : 0.6; g.beginPath(); g.arc(mb.x, mb.y, mb.r, 0, TAU); g.fillStyle = '#3A3F46'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#FDC506'; g.stroke(); g.globalAlpha = 1; mapIcon(mb.x, mb.y, mb.r * 0.5);
         var pb = btn.pause; g.globalAlpha = 0.6; g.beginPath(); g.arc(pb.x, pb.y, pb.r, 0, TAU); g.fillStyle = '#3A3F46'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#FDC506'; g.stroke(); g.globalAlpha = 1; g.fillStyle = '#FFF'; g.fillRect(pb.x - pb.r * 0.35, pb.y - pb.r * 0.4, pb.r * 0.25, pb.r * 0.8); g.fillRect(pb.x + pb.r * 0.1, pb.y - pb.r * 0.4, pb.r * 0.25, pb.r * 0.8);
         [['fire', '#E5322D'], ['use', '#3A3F46'], ['swap', '#3A3F46']].forEach(function (b) {
           var o = btn[b[0]];
@@ -160,6 +163,81 @@
           var vh = cssH - hudH; g.globalAlpha = 0.6; g.fillStyle = '#FFF'; g.font = '700 13px Poppins, sans-serif'; g.textAlign = 'center';
           g.fillText('Daumen hier: laufen', set.joyLeft ? cssW * 0.22 : cssW * 0.78, vh * 0.72); g.fillText('Wischen: umsehen', cssW * 0.5, vh * 0.3); g.globalAlpha = 1;
         }
+      }
+
+
+      /* ---------------------------------------------------------------- Grubenplan (Karte): nur gesehene Felder, Geheimwände bleiben Wände bis zum Fund */
+      function mapIcon(x, y, s) {
+        g.save(); g.lineWidth = Math.max(1.2, s * 0.18); g.strokeStyle = '#FFF'; g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(x - s, y - s * 0.7); g.lineTo(x - s * 0.33, y - s); g.lineTo(x + s * 0.33, y - s * 0.7); g.lineTo(x + s, y - s); g.lineTo(x + s, y + s * 0.7); g.lineTo(x + s * 0.33, y + s); g.lineTo(x - s * 0.33, y + s * 0.7); g.lineTo(x - s, y + s); g.closePath(); g.stroke();
+        g.beginPath(); g.moveTo(x - s * 0.33, y - s); g.lineTo(x - s * 0.33, y + s * 0.7); g.moveTo(x + s * 0.33, y - s * 0.7); g.lineTo(x + s * 0.33, y + s); g.stroke();
+        g.restore();
+      }
+      function toggleMap() {
+        if (st.phase !== 'play' || P.dead) return;
+        st.mapOpen = !st.mapOpen; au.menu();
+      }
+      function mapWall(i) { if (L.solid[i]) return true; var d = L.door[i]; return !!(d && d.kind === 'S' && !d.found); }
+      function drawMap(vh) {
+        var MW = L.MW, MH = L.MH, u = clamp(cssH / 560, 0.62, 1.15);
+        g.fillStyle = 'rgba(6,8,10,0.86)'; g.fillRect(0, 0, cssW, vh);
+        /* Kopfzeile: Name links, Zahlen darunter bzw. rechts */
+        var top = 12 * u, small = cssW < 620;
+        g.textBaseline = 'top'; g.textAlign = 'left';
+        g.font = '900 ' + Math.round(15 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#FDC506';
+        g.fillText('GRUBENPLAN · ' + L.lv.name.toUpperCase(), 14, top, cssW * (small ? 0.9 : 0.45));
+        var stats = [['Wespen', L.kills + '/' + L.killsTotal], ['Gegenstände', L.itemsGot + '/' + L.itemsTotal], ['Geheimnisse', L.secrets + '/' + L.secretsTotal], ['Zeit', fmtT(L.time)]];
+        g.font = '700 ' + Math.round(12.5 * u) + 'px Poppins, sans-serif';
+        var parts = stats.map(function (s) { return s[0] + ' ' + s[1]; }), line = parts.join('   ·   ');
+        if (small) { g.fillStyle = '#F2E9D0'; g.fillText(line, 14, top + 22 * u, cssW - 28); }
+        else { g.textAlign = 'right'; g.fillStyle = '#F2E9D0'; g.fillText(line, cssW - (touchMode ? 100 : 14), top + 2 * u, cssW * 0.52); }
+        var head = top + (small ? 44 : 28) * u, foot = 22 * u;
+        /* Maßstab: ganze Sohle passt ins Bild */
+        var cs = Math.min((cssW - 28) / MW, (vh - head - foot - 8) / MH), ox = (cssW - cs * MW) / 2, oy = head + (vh - head - foot - cs * MH) / 2;
+        cs = Math.max(2, cs);
+        /* Boden gesehener Felder */
+        g.fillStyle = 'rgba(253,197,6,0.09)';
+        for (var y = 0; y < MH; y++) for (var x = 0; x < MW; x++) { var i = y * MW + x; if (L.seen[i] && !mapWall(i)) g.fillRect(ox + x * cs, oy + y * cs, cs + 0.5, cs + 0.5); }
+        /* Wände als Linien zwischen begehbar und fest */
+        var lw = Math.max(1.5, cs * 0.16);
+        g.lineCap = 'round';
+        function edges(color, test) {
+          g.strokeStyle = color; g.lineWidth = lw; g.beginPath();
+          for (var y = 0; y < MH; y++) for (var x = 0; x < MW; x++) {
+            var i = y * MW + x; if (!L.seen[i] || mapWall(i)) continue;
+            var X = ox + x * cs, Y = oy + y * cs;
+            if (y > 0 && test(i - MW)) { g.moveTo(X, Y); g.lineTo(X + cs, Y); }
+            if (y < MH - 1 && test(i + MW)) { g.moveTo(X, Y + cs); g.lineTo(X + cs, Y + cs); }
+            if (x > 0 && test(i - 1)) { g.moveTo(X, Y); g.lineTo(X, Y + cs); }
+            if (x < MW - 1 && test(i + 1)) { g.moveTo(X + cs, Y); g.lineTo(X + cs, Y + cs); }
+          }
+          g.stroke();
+        }
+        edges('#FDC506', function (j) { return mapWall(j) && j !== L.exitCell; });
+        if (L.exitCell >= 0) edges('#7CFF8A', function (j) { return j === L.exitCell; });
+        /* Türen: Strich quer durchs Feld */
+        for (var k = 0; k < MW * MH; k++) {
+          var d = L.door[k]; if (!d || !L.seen[k] || (d.kind === 'S' && !d.found)) continue;
+          var dx = ox + d.x * cs, dy = oy + d.y * cs;
+          g.strokeStyle = d.kind === 'R' ? '#FF5A4C' : d.kind === 'S' ? '#7CFF8A' : '#C98A48'; g.lineWidth = lw * 1.4; g.beginPath();
+          if (d.hz) { g.moveTo(dx, dy + cs / 2); g.lineTo(dx + cs, dy + cs / 2); } else { g.moveTo(dx + cs / 2, dy); g.lineTo(dx + cs / 2, dy + cs); }
+          g.stroke();
+        }
+        /* Gesehene Grubenmarken */
+        L.items.forEach(function (it) {
+          if (it.taken || it.k !== 'r' || !L.seen[Math.floor(it.y) * MW + Math.floor(it.x)]) return;
+          g.fillStyle = '#FF5A4C'; g.beginPath(); g.arc(ox + it.x * cs, oy + it.y * cs, Math.max(3, cs * 0.3), 0, TAU); g.fill();
+        });
+        /* Du: Pfeil in Blickrichtung, blinkt leicht */
+        var px = ox + P.x * cs, py = oy + P.y * cs, s = Math.max(6, cs * 0.75);
+        g.save(); g.translate(px, py); g.rotate(P.a);
+        g.globalAlpha = 0.75 + 0.25 * Math.sin(st.t * 8);
+        g.beginPath(); g.moveTo(s, 0); g.lineTo(-s * 0.7, -s * 0.6); g.lineTo(-s * 0.35, 0); g.lineTo(-s * 0.7, s * 0.6); g.closePath();
+        g.fillStyle = '#FFFFFF'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#111'; g.stroke();
+        g.restore(); g.globalAlpha = 1;
+        /* Legende unten */
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 ' + Math.round(11 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.65)';
+        g.fillText((touchMode ? 'Karten-Knopf: schließen' : 'Tab oder M: schließen') + '  ·  Grün = Förderkorb  ·  Rot = Grubenmarke/Tür  ·  Nur was du gesehen hast', cssW / 2, vh - foot / 2 - 2, cssW - 20);
       }
 
       /* ---------------------------------------------------------------- Titel, Menüs, Auswertung (gestochen scharf auf der großen Leinwand) */
@@ -208,7 +286,7 @@
           { t: 'Mitwirkende', go: function () { go('credits'); } }
         ];
         if (m === 'diff') {
-          var l = DIFFS.map(function (d, i) { return { t: d.name, sub: d.sub, go: function () { startGame(i); } }; });
+          var l = DIFFS.map(function (d, i) { return { t: d.name, sub: d.sub, go: function () { st.pendDiff = i; go('look', 1); } }; });
           if (!unlocked.malocher) l.pop();
           l.push({ t: 'Zurück', go: back });
           return l;
@@ -224,6 +302,7 @@
         if (m === 'ctrl') return ctrlRows().concat([{ t: 'Zurück', go: back }]);
         if (m === 'audio') return audioRows().concat([{ t: 'Zurück', go: back }]);
         if (m === 'skin') return [skinRow(), { t: 'Zurück', go: back }];
+        if (m === 'look') return [skinRow(), { t: 'Einfahren!', sub: DIFFS[st.pendDiff || 0].name, go: function () { startGame(st.pendDiff || 0); } }, { t: 'Zurück', go: back }];
         if (m === 'akte') {
           var list = akteList();
           if (!list.length) return [{ t: 'Zurück', go: back }];
@@ -278,7 +357,7 @@
         au.menu();
       }
       var PAGES = {
-        controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo · Esc: Pause'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen und zielen (auch nach oben/unten) · Auto-Feuer schießt, wenn das Fadenkreuz auf einer Wespe liegt', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln'], ['Tipps', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.', 'Auf den Kopf zielen: Kopftreffer machen deutlich mehr Schaden.']],
+        controls: [['PC (Maus und Tastatur)', 'W A S D laufen · Maus umsehen und zielen (ins Bild klicken)', 'Klick oder Strg schießen · E oder Leertaste benutzen', '1 2 3, Q oder Mausrad: Waffe wechseln · Shift: langsam gehen (oder sprinten, siehe Einstellungen)', 'Tab oder M: Grubenplan (Karte) · Ohne Maus: Pfeiltasten drehen · + und − : Maus-Tempo · Esc: Pause'], ['Handy (quer halten!)', 'Linker Daumen: Stick zum Laufen', 'Rechts wischen: umsehen und zielen (auch nach oben/unten) · Auto-Feuer schießt, wenn das Fadenkreuz auf einer Wespe liegt', 'FEUER halten: schießen · ✋ benutzen · ⇄ Waffe wechseln · Karten-Knopf oben rechts: Grubenplan'], ['Tipps', 'Verdächtige Wände mit Riss? Benutzen! Dahinter liegen Geheimnisse.', 'Auf den Kopf zielen: Kopftreffer machen deutlich mehr Schaden.']],
         credits: [['BOOM 2026', 'Eine MediaBees-Produktion. Glück auf!'], ['Crew', 'Sprücheklopfer · Die Maschine · Allesmacher', 'und der Rest vom Bienenstock'], ['Sound', 'Alle Riffs selbst gebaut, live im Browser erzeugt'], ['Danke', 'an alle Kumpel, die sich in die Zeche trauen']]
       };
       function drawMenu() {
@@ -293,7 +372,7 @@
         drawBody(m, items, y0, u, m === 'main' || m === 'diff');
         if (m === 'main') { g.font = '600 ' + Math.round(11.5 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.55)'; g.fillText(ctx.touch() ? 'Antippen zum Auswählen · Handy quer halten' : 'Pfeiltasten + Enter oder Maus · Ton an für die volle Dröhnung', cssW / 2, cssH - 16); }
       }
-      var MENU_NAMES = { settings: 'Einstellungen', ctrl: 'Steuerung', audio: 'Audio', skin: 'Kumpel-Look', controls: 'Tastenbelegung', akte: 'Gegner-Akte', credits: 'Mitwirkende', diff: 'Schwierigkeit', code: 'Level-Code' };
+      var MENU_NAMES = { settings: 'Einstellungen', ctrl: 'Steuerung', audio: 'Audio', skin: 'Kumpel-Look', controls: 'Tastenbelegung', akte: 'Gegner-Akte', credits: 'Mitwirkende', diff: 'Schwierigkeit', code: 'Level-Code', look: 'Wie siehst du aus?' };
       function drawBody(m, items, y0, u, big) {
         g.textAlign = 'center'; g.textBaseline = 'middle';
         if (m === 'akte') y0 = drawAkte(y0, u);
@@ -307,7 +386,7 @@
           });
           y0 = st.menuOpen ? y + 6 * u : Math.max(y, cssH * 0.82);
         }
-        if (m === 'skin') {
+        if (m === 'skin' || m === 'look') {
           /* Große Vorschau, wechselt durch die Gesichtsausdrücke */
           var ex = [{}, { smirk: true }, { grin: true }, { hurt: 2, look: -1 }, { pain: true, hurt: 1 }][Math.floor(st.titleT / 1.2) % 5];
           var fs = Math.min(cssH * 0.16, 90) / 24;
@@ -338,7 +417,7 @@
         var list = akteList();
         if (!list.length) {
           g.font = '700 ' + Math.round(15 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#F2E9D0';
-          wrap('Noch keine Einträge. Sobald du einem Gegner begegnest, landet er hier, mit Tipps, wie man ihn erledigt.', cssW / 2, y0 + 10 * u, Math.min(cssW - 40, 520), 21 * u);
+          wrap('Noch keine Einträge. Sobald du einen Gegner erledigt hast, landet er hier, mit Tipps, wie man ihn am besten erwischt.', cssW / 2, y0 + 10 * u, Math.min(cssW - 40, 520), 21 * u);
           return y0 + 80 * u;
         }
         var a = list[clamp(st.akteI || 0, 0, list.length - 1)], d = FOES[a.type];

@@ -135,6 +135,7 @@
       /* Vorderschaft aus Holz */
       g.fillStyle = '#7A5030'; g.beginPath(); g.moveTo(-20 * u, -6 * u); g.lineTo(20 * u, -6 * u); g.lineTo(16 * u, -28 * u); g.lineTo(-16 * u, -28 * u); g.fill();
       g.fillStyle = '#5A3818'; for (var i2 = 0; i2 < 4; i2++) g.fillRect(-14 * u, (-24 + i2 * 5) * u, 28 * u, Math.max(1, u));
+      sleeve(g, -W * 0.46, 64 * u, -26 * u, -12 * u, 18 * u);
       glove(g, -22 * u, -16 * u, 13 * u, 0.5);
       g.restore();
       sleeve(g, W * 0.88, H + 14 * u, cx2 + 18 * u, cy2 + 8 * u, 20 * u);

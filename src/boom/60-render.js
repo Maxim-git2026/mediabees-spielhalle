@@ -105,6 +105,7 @@
             if (sdx < sdy) { sdx += ddx; mx += sx; side = 0; } else { sdy += ddy; my += sy; side = 1; }
             if (mx < 0 || my < 0 || mx >= MW || my >= MH) break;
             var ci = my * MW + mx;
+            L.seen[ci] = 1;
             if (L.solid[ci]) {
               dist = side === 0 ? sdx - ddx : sdy - ddy;
               var wx = side === 0 ? P.y + dist * rdy : P.x + dist * rdx; wx -= Math.floor(wx);

@@ -2,7 +2,7 @@
 
 WordPress-Plugin „MediaBees Spielhalle“ (früher „MediaBees Arcade (404)“, Ordner und IDs unverändert) für mediabees.de (WordPress + Elementor Pro).
 Es ersetzt die 404-Seite durch eine kleine Spielhalle mit Top-10-Ranglisten wie am Automaten
-und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.31.1**.
+und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.32.0**.
 
 ## Regeln für die Zusammenarbeit (wichtig)
 - **Immer auf Deutsch antworten**, auch Zwischenmeldungen.
@@ -110,6 +110,7 @@ Gestrichen: Bubble Ball, Schach.
 - **Waffenleiste nur beim Mausrad** bzw. Handy-Wechsel-Knopf (`cycleWeapon` setzt `st.wbarT`), nicht bei Tasten 1–9 (Wunsch des Nutzers).
 - **Handy (2.31.0):** Hochformat = Spiel steht still mit „Bitte quer drehen“ (`needTurn`, `drawTurn`). Senkrecht zielen per Wischen (`P.pitch`), Zielhilfe in der Höhe größer (`tol` 0,24 + 0,06·t). Auto-Feuer `set.autoFire` (Standard an, nur Handy): feuert, wenn `hitscan` einen wachen Gegner trifft. Nutzer findet BOOM am Handy nur „okay“ – PC hat Vorrang.
 - **Hände/Waffen-Grafik (2.31.1):** Varianten als Screenshots gezeigt (Arbeitshandschuh, Waben-Pistole, Honigtank, Holz-Doppelflinte, Pump-Pollenwerfer). Nutzer findet die **jetzigen Waffen besser** → bleiben. Nur die Boxhandschuhe fand er lustig: solange `P.berserk` (ganze Sohle) trägt man rote Boxhandschuhe mit Bienen-Aufdruck (`boxGlove`, `o.box`), beim Aufheben Ringglocke `au.gong()` (ding-ding-ding). Geheimnis: Spruch „GEHEIMNIS ENTDECKT!“ + Meldung „Geheimnis n von m gefunden (+1000)“ (nicht „Da war was!“). Stimm-Sounds „Oof“/„Uuh-ohhh“: Nutzer findet sie lustig, passen.
+- **2.32.0:** Grubenplan/Automap (`drawMap`, Tab/M bzw. Handy-Knopf `btn.map` links neben Pause, `st.mapOpen`, Spiel läuft weiter): nur gesehene Felder (`L.seen`, wird im Wand-DDA von `render3D` gesetzt), Wände als gelbe Linien, unentdeckte Geheimwände bleiben Wand (`mapWall`), Ausgang grün, Türen braun/rot/grün, gesehene Grubenmarke als roter Punkt, Kopfzeile mit Wespen/Gegenstände/Geheimnisse/Zeit. Kumpel-Look kommt nach der Schwierigkeit (Menü `look`, `st.pendDiff`, ◀ ▶ ändern immer die Haut, „Einfahren!“ startet). Gegner-Akte erst beim Abschuss (`spot` in `killFoe`), nur `boss: true`-Einträge schon beim Wecken. Boxhandschuhe nur solange `P.rageT > 0` (letzte 2 s blinken; Schlagkraft ×10 bleibt wie beim Vorbild bis Sohlenende, `P.berserk`). Flinte: linker Arm (`sleeve`) ergänzt. Textliste aller BOOM-Texte für den Nutzer (Skript im Verlauf, Datei „BOOM-Texte.txt“) – Nutzer schickt sie ggf. überarbeitet zurück.
 - **Sohle 2:** als Nächstes. Vorher wieder Brainstorming.
 - **Schwierigkeit:** Nutzer: „Steiger ist richtig schön schwer“ → so lassen.
 - **Maus:** Spielerin fand sie zu schnell → Grund-Tempo 0,0012 rad/px (vorher 0,0022), Pitch 0,18, Touch-Drehen 0,0065. Im Spiel + / − ändert `set.sens` (0,2–3).

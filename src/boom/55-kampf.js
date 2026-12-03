@@ -106,6 +106,7 @@
           if (c >= 0 && c <= range) wake(f, rnd(0.05, 0.4));
         }
       }
+      function isBoss(key) { var a = AKTE.filter(function (x) { return x.key === key; })[0]; return !!(a && a.boss); }
       function spot(f) {
         if (seen[f.key]) return;
         seen[f.key] = true;
@@ -114,7 +115,7 @@
       }
       function wake(f, delay) {
         if (f.state !== 'idle') return;
-        spot(f);
+        if (isBoss(f.key)) spot(f);
         f.state = 'chase'; f.wake = delay || 0; f.cool = rnd(0.6, 1.4) * DIFFS[st.diff].cool;
         var sp = spatial(f.x, f.y); au.buzz(f.key, sp.pan, sp.vol);
         if (f.key === 'kami' && !f.screamed) { f.screamed = true; au.scream(sp.pan, sp.vol); }
@@ -146,7 +147,7 @@
       function killFoe(f, src) {
         f.state = 'dying'; f.dieT = 0;
         var sp = spatial(f.x, f.y); au.splat(sp.pan, sp.vol); au.gibs(sp.pan, sp.vol * 0.6);
-        L.kills++;
+        L.kills++; spot(f);
         if (src !== 'self') addScore(f.d.pts);
         if (f.d.drop === 'sta') L.items.push({ k: 'G', x: f.x, y: f.y, t: 0, dropped: true });
         if (f.d.drop === 'pol') L.items.push({ k: P.has[2] ? 'c' : 'F', x: f.x, y: f.y, t: 0, dropped: true });

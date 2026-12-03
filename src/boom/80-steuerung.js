@@ -131,6 +131,7 @@
           try { cv.setPointerCapture(e.pointerId); } catch (err) {}
           var vh = cssH - hudH;
           if (Math.hypot(p.x - btn.pause.x, p.y - btn.pause.y) < btn.pause.r * 1.5) { touches[e.pointerId] = 'tap'; openPause(); return; }
+          if (Math.hypot(p.x - btn.map.x, p.y - btn.map.y) < btn.map.r * 1.4) { touches[e.pointerId] = 'tap'; toggleMap(); return; }
           if (Math.hypot(p.x - btn.fire.x, p.y - btn.fire.y) < btn.fire.r * 1.3) { touches[e.pointerId] = 'fire'; held.touchFire = true; return; }
           if (Math.hypot(p.x - btn.use.x, p.y - btn.use.y) < btn.use.r * 1.35) { touches[e.pointerId] = 'tap'; useAction(); return; }
           if (Math.hypot(p.x - btn.swap.x, p.y - btn.swap.y) < btn.swap.r * 1.35) { touches[e.pointerId] = 'tap'; cycleWeapon(1); return; }
@@ -192,6 +193,8 @@
           var n = menuItems().length;
           if (c === 'ArrowUp' || c === 'KeyW') { st.sel = (st.sel - 1 + n) % n; au.menu(); return true; }
           if (c === 'ArrowDown' || c === 'KeyS') { st.sel = (st.sel + 1) % n; au.menu(); return true; }
+          /* Im Look-Menü ändern ◀ ▶ immer die Hautfarbe, die Auswahl bleibt auf „Einfahren!“ */
+          if (st.menu === 'look' && (c === 'ArrowLeft' || c === 'KeyA' || c === 'ArrowRight' || c === 'KeyD')) { var s0 = st.sel; activate(0, c === 'ArrowLeft' || c === 'KeyA' ? -1 : 1); st.sel = s0; return true; }
           if (c === 'ArrowLeft' || c === 'KeyA') { activate(st.sel, -1); return true; }
           if (c === 'ArrowRight' || c === 'KeyD') { activate(st.sel, 1); return true; }
           if (k === 'Enter' || c === 'Space') { if (!e.repeat) activate(st.sel, 0); return true; }
@@ -203,6 +206,8 @@
         if (st.phase === 'dead') { if ((k === 'Enter' || c === 'Space') && P.deadT > 1.2) endRound(); return true; }
         if (st.phase !== 'play') return false;
         if (k === 'Escape') { openPause(); return true; }
+        if ((c === 'Tab' || c === 'KeyM') && !e.repeat) { toggleMap(); return true; }
+        if (c === 'Tab') return true;
         if (/^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|ShiftLeft|ShiftRight)$/.test(c)) { held[c] = true; return true; }
         if (c === 'Digit1' || c === 'Numpad1') { selectWeapon(0); return true; }
         if (c === 'Digit2' || c === 'Numpad2') { selectWeapon(1); return true; }
