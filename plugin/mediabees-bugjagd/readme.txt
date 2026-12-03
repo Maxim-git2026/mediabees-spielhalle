@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.33.0
+Stable tag: 2.34.0
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,9 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.34.0 – 03.12.2026 =
+* Bienen-Blitz hat jetzt Musik: ein fröhlicher Loop, der mit jeder Stufe schneller wird. Während der Ansage wird sie leiser, beim Atompilz und am Ende ist sie still. Läuft nur mit Ton an.
 
 = 2.33.0 – 03.12.2026 =
 * Alle Spiele: Am Ende springt das Namensfeld nicht mehr von selbst auf. Wer es in die Top 10 schafft, bekommt einen Knopf „In die Rangliste“ und entscheidet selbst.

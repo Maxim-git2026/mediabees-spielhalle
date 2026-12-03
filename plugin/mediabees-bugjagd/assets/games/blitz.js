@@ -550,17 +550,78 @@
         g.fillText('Stufe ' + st.speed + '  ·  ' + st.wins + ' geschafft', 12, 22);
       }
 
+      /* ---------------------------------------------------------------- Musik
+         Eigener fröhlicher Loop (Bass, Bumm-Klatsch, kleine Melodie), alles im Browser erzeugt.
+         Wird mit jeder Stufe schneller, während der Ansage leiser, beim Atompilz und am Ende still. */
+      var MUS = { ac: null, out: null, noise: null, next: 0, step: 0 };
+      var PROG = [[48, 52, 55], [53, 57, 60], [45, 48, 52], [43, 47, 50]]; /* C, F, Am, G (MIDI-Töne) */
+      var MEL = [[0, 1, 2, 1, 2, -1, 1, 0], [2, -1, 1, 2, 0, 1, -1, 2], [1, 2, -1, 2, 1, 0, 1, -1], [0, -1, 1, 2, 1, -1, 2, 2]];
+      function mtof(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+      function musicLevel() {
+        if (!st.on || st.paused || st.nuke) return 0;
+        if (st.phase === 'intro') return 0.45;
+        if (st.phase === 'play') return 1;
+        if (st.phase === 'result') return st.m && st.m.res ? 1 : 0.3;
+        if (st.phase === 'card') return 0.85;
+        return 0;
+      }
+      function mNote(ac, type, f, t, dur, vol, cutoff) {
+        var o = ac.createOscillator(), gn = ac.createGain(), dst = MUS.out;
+        o.type = type; o.frequency.setValueAtTime(f, t);
+        if (cutoff) { var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cutoff; lp.connect(MUS.out); dst = lp; }
+        gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.006); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(gn); gn.connect(dst); o.start(t); o.stop(t + dur + 0.02);
+      }
+      function mNoise(ac, t, ftype, freq, dur, vol) {
+        var s = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain();
+        s.buffer = MUS.noise; f.type = ftype; f.frequency.value = freq;
+        gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        s.connect(f); f.connect(gn); gn.connect(MUS.out); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+      }
+      function playStep(ac, s, t, sd) {
+        var bar = Math.floor(s / 8) % 4, i = s % 8, ch = PROG[bar], odd = Math.floor(s / 32) % 2;
+        if (i === 0 || i === 4) { /* Bumm */
+          var o = ac.createOscillator(), gn = ac.createGain(); o.type = 'sine';
+          o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+          gn.gain.setValueAtTime(0.4, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+          o.connect(gn); gn.connect(MUS.out); o.start(t); o.stop(t + 0.2);
+        }
+        if (i === 2 || i === 6) mNoise(ac, t, 'bandpass', 1600, 0.11, 0.28); /* Klatsch */
+        if (i % 2) mNoise(ac, t, 'highpass', 7500, 0.03, 0.09); /* Hi-Hat */
+        mNote(ac, 'square', mtof(ch[0] - 12 + (i % 2 ? 12 : 0)), t, sd * 0.8, 0.13, 700); /* Hüpf-Bass */
+        var k = MEL[bar][i];
+        if (k >= 0) mNote(ac, 'square', mtof(ch[(k + odd) % 3] + 12), t, sd * 0.75, 0.07, 3200); /* Melodie, jede 2. Runde versetzt */
+      }
+      function music() {
+        var ac = ctx.audio();
+        if (!ac) return;
+        if (MUS.ac !== ac) {
+          MUS.ac = ac; MUS.out = ac.createGain(); MUS.out.gain.value = 0; MUS.out.connect(ac.destination);
+          var len = ac.sampleRate, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+          for (var j = 0; j < len; j++) d[j] = Math.random() * 2 - 1;
+          MUS.noise = buf; MUS.next = 0; MUS.step = 0;
+        }
+        var lv = musicLevel();
+        MUS.out.gain.setTargetAtTime(lv * 0.17, ac.currentTime, 0.08);
+        if (!lv) return;
+        if (MUS.next < ac.currentTime) MUS.next = ac.currentTime + 0.03;
+        var bpm = Math.min(196, 116 + (st.speed - 1) * 12), sd = 30 / bpm;
+        while (MUS.next < ac.currentTime + 0.15) { playStep(ac, MUS.step, MUS.next, sd); MUS.next += sd; MUS.step++; }
+      }
+      function musicOff() { if (MUS.ac && MUS.out) MUS.out.gain.setTargetAtTime(0, MUS.ac.currentTime, 0.05); }
+
       function frame(now) {
         if (!st.on) return;
         var dt = Math.min(0.033, (now - st.last) / 1000);
         st.last = now;
         if (!st.paused) update(dt);
+        music();
         render();
         if (st.over) { finish(); return; }
         raf = requestAnimationFrame(frame);
       }
       function idle(now) { if (st.on) return; st.t = now; render(); idleRaf = requestAnimationFrame(idle); }
-      function stop() { st.on = false; keys = {}; cancelAnimationFrame(raf); cancelAnimationFrame(idleRaf); }
+      function stop() { st.on = false; keys = {}; cancelAnimationFrame(raf); cancelAnimationFrame(idleRaf); musicOff(); }
       function finish() { stop(); render(); ctx.finish(st.score, { wins: st.wins, speed: st.speed }); }
 
       function local(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
@@ -591,10 +652,11 @@
           st.on = true; st.last = performance.now();
           ctx.setScore(0);
           ctx.stage.focus({ preventScroll: true });
+          MUS.step = 0; MUS.next = 0;
           next();
           raf = requestAnimationFrame(frame);
         },
-        setPaused: function (on) { st.paused = on; keys = {}; if (!on) { st.last = performance.now(); ctx.stage.focus({ preventScroll: true }); } },
+        setPaused: function (on) { st.paused = on; keys = {}; if (on) musicOff(); if (!on) { st.last = performance.now(); ctx.stage.focus({ preventScroll: true }); } },
         abort: function () { stop(); st = fresh(); layout(); render(); },
         unmount: function () { stop(); document.removeEventListener('keyup', onKeyUp); },
         resize: function () { layout(); render(); },
