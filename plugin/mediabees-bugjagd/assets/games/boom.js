@@ -16,8 +16,9 @@
   var DIFFS = [
     { name: 'Besucher', sub: 'Halber Schaden, doppelte Munition', dmg: 0.5, speed: 0.85, cool: 1.35, ammo: 2, mult: 0.5 },
     { name: 'Kumpel', sub: 'So ist es gedacht', dmg: 1, speed: 1, cool: 1, ammo: 1, mult: 1 },
-    { name: 'Steiger', sub: 'Für Leute mit Grubenerfahrung', dmg: 1.3, speed: 1.12, cool: 0.8, ammo: 1, mult: 1.5 },
-    { name: 'Malocher!', sub: 'Albtraum. Wespen auf Koffein', dmg: 1.7, speed: 1.4, cool: 0.55, ammo: 1, mult: 2.2 }
+    { name: 'Steiger', sub: 'Für Leute mit Grubenerfahrung', dmg: 1.3, speed: 1.12, cool: 0.8, ammo: 1, mult: 1.5, hp: 1.1 },
+    /* Malocher: mehr Schaden, zähere und treffsicherere Wespen, Tote stehen wieder auf (respawn) */
+    { name: 'Malocher!', sub: 'Albtraum. Wespen auf Koffein', dmg: 2.2, speed: 1.4, cool: 0.5, ammo: 1, mult: 2.2, hp: 1.25, aim: 0.12, ball: 1.3, respawn: 10 }
   ];
 
   /* Waffen: 0 Faust, 1 Stachler, 2 Pollenflinte */
@@ -936,9 +937,6 @@
   }
 
   /* ------------------------------------------------------------------ Sprüche */
-  var QUIPS_KILL = ['Sauber, Kumpel!', 'Glück auf!', 'Ab in die Grube!', 'Schicht im Schacht!', 'Das war’s mit Summen.', 'Platz da, Kumpel kommt!', 'Wachs on, Wachs off.', 'Feierabend für dich!'];
-  var QUIPS_MULTI = ['Doppelstich!', 'Zwei auf einen Streich!', 'Gemischtes Doppel!'];
-  var QUIPS_MASS = ['Wespen-Grillfest!', 'Massenkarambolage!', 'Großreinemachen!'];
   var QUIPS_HURT = ['Aua!', 'Das gibt ’nen Stich.', 'Nicht ins Gesicht!'];
   var QUIPS_DEAD = ['SCHICHT IM SCHACHT!', 'Kumpel, das war nix.', 'DU BIST TOT! (peinlich)'];
 
@@ -1055,7 +1053,7 @@
       }
       function newFoe(type, x, y) {
         var d = FOES[type];
-        return { type: type, d: d, key: d.key, x: x, y: y, hp: d.hp * (st.diff >= 2 ? 1.1 : 1), state: 'idle', t: 0, cool: rnd(0.5, 1.5), atkT: 0, painT: 0, dieT: 0,
+        return { type: type, d: d, key: d.key, x: x, y: y, hp: d.hp * (DIFFS[st.diff].hp || 1), state: 'idle', t: 0, cool: rnd(0.5, 1.5), atkT: 0, painT: 0, dieT: 0,
           z: d.z, phase: Math.random() * TAU, sightT: Math.random() * 0.3, vx: 0, vy: 0, beepT: 0, dead: false, screamed: false, strafe: Math.random() < 0.5 ? 1 : -1, strafeT: rnd(1, 2.5), wake: 0 };
       }
 
@@ -1283,12 +1281,14 @@
           else if (h.t < 40) addFx('puff', h.wx, h.wy, h.z, 0.3);
         }
         if (any) P.hits++;
-        if (heads) { au.headshot(); st.headT = 0.6; P.heads = (P.heads || 0) + 1; if (wp !== 2 || heads >= 2) quip(heads >= 3 ? 'KOPFTREFFER ×' + heads + '!' : 'KOPFTREFFER!', '#FF5A4C'); }
+        if (heads) { au.headshot(); st.headT = 0.6; P.heads = (P.heads || 0) + 1; }
         P.spreadT = 0.5;
         if (wp === 2) { /* nachladen sichtbar */ }
       }
       function punch() {
-        var best = null, bd = 99, dmg = irnd(2, 20) * (P.berserk ? 10 : 1);
+        /* Berserker: ×10 nur solange die Boxhandschuhe an sind (P.rageT, 20 s) */
+        var rage = P.rageT > 0;
+        var best = null, bd = 99, dmg = irnd(2, 20) * (rage ? 10 : 1);
         L.foes.forEach(function (f) {
           if (f.dead || f.state === 'dying') return;
           var dx = f.x - P.x, dy = f.y - P.y, d = Math.hypot(dx, dy);
@@ -1299,8 +1299,8 @@
         if (best) {
           au.punchHit(); hurt(best, dmg, P);
           addFx('spritz', best.x - Math.cos(P.a) * 0.2, best.y - Math.sin(P.a) * 0.2, 0.45, 0.24);
-          if (!ctx.reduce) ctx.fx.shake(P.berserk ? 0.15 : 0.08, P.berserk ? 6 : 3);
-          if (best.type) { var push = P.berserk ? 0.5 : 0.15; move(best, Math.cos(P.a) * push, Math.sin(P.a) * push, best.d.r); }
+          if (!ctx.reduce) ctx.fx.shake(rage ? 0.15 : 0.08, rage ? 6 : 3);
+          if (best.type) { var push = rage ? 0.5 : 0.15; move(best, Math.cos(P.a) * push, Math.sin(P.a) * push, best.d.r); }
         }
       }
       function autoSwitch() {
@@ -1339,6 +1339,25 @@
         var a = AKTE.filter(function (x) { return x.key === f.key; })[0];
         if (a) msg('Neu in der Gegner-Akte: ' + a.name + ' (Tab)', '#7FD3FF');
       }
+      /* Malocher: alle D.respawn Sekunden stehen bis zu 2 erledigte Wespen wieder auf */
+      function respawnFoes(dt) {
+        var D = DIFFS[st.diff];
+        if (!D.respawn || P.dead) return;
+        st.respT = (st.respT || 0) + dt;
+        if (st.respT < D.respawn) return;
+        st.respT = 0;
+        var cand = L.foes.filter(function (f) {
+          return f.dead && f.key !== 'kami' && !isBoss(f.key) && L.time - (f.deadAt || 0) > 6 && Math.hypot(f.x - P.x, f.y - P.y) > 5;
+        });
+        for (var n = 0; n < 2 && cand.length; n++) {
+          var f = cand.splice(Math.floor(Math.random() * cand.length), 1)[0], nf = newFoe(f.type, f.x, f.y);
+          for (var key in nf) f[key] = nf[key];
+          f.revived = true;
+          addFx('boomS', f.x, f.y, f.z + 0.1, 0.4); addFx('puff', f.x, f.y, f.z, 0.5);
+          wake(f, 0.5);
+          if (!st.respSaid) { st.respSaid = true; msg('Malocher: Erledigte Wespen stehen wieder auf!', '#FF5A4C'); }
+        }
+      }
       function wake(f, delay) {
         if (f.state !== 'idle') return;
         if (isBoss(f.key)) spot(f);
@@ -1373,30 +1392,32 @@
       function killFoe(f, src) {
         f.state = 'dying'; f.dieT = 0;
         var sp = spatial(f.x, f.y); au.splat(sp.pan, sp.vol); au.gibs(sp.pan, sp.vol * 0.6);
-        L.kills++; spot(f);
-        if (src !== 'self') addScore(f.d.pts);
-        if (f.d.drop === 'sta') L.items.push({ k: 'G', x: f.x, y: f.y, t: 0, dropped: true });
+        f.deadAt = L.time;
+        /* Wiederbelebte Wespen (Malocher) zählen nicht und geben weder Punkte noch Beute */
+        if (!f.revived) L.kills++;
+        spot(f);
+        if (src !== 'self' && !f.revived) addScore(f.d.pts);
+        if (f.revived) { /* nichts fallen lassen */ }
+        else if (f.d.drop === 'sta') L.items.push({ k: 'G', x: f.x, y: f.y, t: 0, dropped: true });
         if (f.d.drop === 'pol') L.items.push({ k: P.has[2] ? 'c' : 'F', x: f.x, y: f.y, t: 0, dropped: true });
         if (f.key === 'kami') explode(f.x, f.y, f.d.boom, f);
-        /* Sprüche: Mehrfach-Treffer, sonst ab und zu */
-        st.killWin = (st.killWinT > 0 ? st.killWin : 0) + 1; st.killWinT = 0.7;
-        if (st.killWin === 2) quip(pick(QUIPS_MULTI));
-        else if (st.killWin === 4) quip(pick(QUIPS_MASS), '#FF9F1A');
-        else if (st.killWin === 1 && Math.random() < 0.18) quip(pick(QUIPS_KILL));
+        /* Kombo: weitere Abschüsse innerhalb von 1,5 s zählen hoch, Anzeige oben in der Mitte (keine Sprüche mehr) */
+        st.killWin = (st.killWinT > 0 ? st.killWin : 0) + 1; st.killWinT = 1.5;
+        if (st.killWin >= 2) { st.combo = st.killWin; st.comboT = 2; st.comboPop = 1; }
       }
       function foeShoot(f) {
         var d = Math.hypot(P.x - f.x, P.y - f.y), sp = spatial(f.x, f.y);
         f.atkT = 0.35;
         if (f.key === 'feuer') {
           var a = Math.atan2(P.y - f.y, P.x - f.x);
-          L.balls.push({ x: f.x + Math.cos(a) * 0.4, y: f.y + Math.sin(a) * 0.4, z: f.z + 0.15, vx: Math.cos(a) * 5.2, vy: Math.sin(a) * 5.2, t: 0, src: f });
+          L.balls.push({ x: f.x + Math.cos(a) * 0.4, y: f.y + Math.sin(a) * 0.4, z: f.z + 0.15, vx: Math.cos(a) * 5.2 * (DIFFS[st.diff].ball || 1), vy: Math.sin(a) * 5.2 * (DIFFS[st.diff].ball || 1), t: 0, src: f });
           au.fireball(sp.pan, sp.vol);
           return;
         }
         au.enemyShot(f.key, sp.pan, sp.vol);
         var moving = Math.hypot(P.vx, P.vy) > 1 ? 0.15 : 0;
         for (var k = 0; k < f.d.pellets; k++) {
-          var chance = clamp(0.82 - d * 0.045 - moving, 0.12, 0.9);
+          var chance = clamp(0.82 - d * 0.045 - moving + (DIFFS[st.diff].aim || 0), 0.12, 0.92);
           if (Math.random() < chance) damagePlayer(irnd(f.d.shot[0], f.d.shot[1]), f.x, f.y);
         }
       }
@@ -1467,6 +1488,9 @@
         st.t += dt;
         if (st.lockMsgT > 0) st.lockMsgT -= dt;
         if (st.killWinT > 0) st.killWinT -= dt;
+        if (st.comboT > 0) st.comboT -= dt;
+        if (st.headT > 0) st.headT -= dt;
+        if (st.comboPop > 0) st.comboPop = Math.max(0, st.comboPop - dt * 5);
         if (st.lightFlash > 0) st.lightFlash -= dt;
         /* Spieler bewegen */
         var fwd = 0, side = 0, turn = 0;
@@ -1532,6 +1556,7 @@
         }
         /* Gegner, Feuerbälle, Fässer, Effekte */
         L.flowT -= dt; if (L.flowT <= 0) { L.flowT = 0.35; computeFlow(); }
+        respawnFoes(dt);
         var alerted = 0;
         for (var j = 0; j < L.foes.length; j++) { var f = L.foes[j]; updateFoe(f, dt); if (!f.dead && f.state !== 'idle' && f.state !== 'dying' && Math.hypot(f.x - P.x, f.y - P.y) < 16) alerted++; }
         au.setIntensity(alerted > 0 ? 1 : 0);
@@ -1776,6 +1801,11 @@
           lg.fillStyle = 'rgba(255,255,255,0.75)';
           var cx = Math.round(W / 2), cy = Math.round(Hv / 2);
           lg.fillRect(cx - 3, cy, 2, 1); lg.fillRect(cx + 2, cy, 2, 1); lg.fillRect(cx, cy - 3, 1, 2); lg.fillRect(cx, cy + 2, 1, 2);
+          /* Kopftreffer: kurzes rotes X ums Fadenkreuz (statt Text) */
+          if (st.headT > 0) {
+            lg.fillStyle = 'rgba(255,70,50,' + Math.min(1, st.headT / 0.3) + ')';
+            for (var hk = 3; hk <= 5; hk++) { lg.fillRect(cx - hk, cy - hk, 1, 1); lg.fillRect(cx + hk, cy - hk, 1, 1); lg.fillRect(cx - hk, cy + hk, 1, 1); lg.fillRect(cx + hk, cy + hk, 1, 1); }
+          }
         }
         var vh = cssH - hudH;
         g.imageSmoothingEnabled = false;
@@ -1813,7 +1843,20 @@
           g.fillStyle = '#FDC506'; g.fillText(hint, cssW / 2, vh - 30);
         }
         if (st.wbarT > 0 && !P.dead) drawWeaponBar();
+        if (st.comboT > 0 && !P.dead) drawCombo(vh);
         if (P.dead) drawDeadText();
+      }
+      /* Kombo-Anzeige oben in der Mitte: „KOMBO ×n“, springt bei jedem weiteren Abschuss kurz auf */
+      function drawCombo(vh) {
+        var sz = clamp(cssW / 26, 16, 30), sc = 1 + (st.comboPop || 0) * 0.35, y = Math.max(64, vh * 0.17);
+        g.save(); g.globalAlpha = Math.min(1, st.comboT / 0.4);
+        g.translate(cssW / 2, y); g.scale(sc, sc);
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+        g.font = '900 ' + Math.round(sz) + 'px Poppins, sans-serif';
+        var txt = 'KOMBO ×' + st.combo, col = st.combo >= 4 ? '#FF9F1A' : '#FDC506';
+        g.lineWidth = sz * 0.22; g.strokeStyle = 'rgba(10,6,4,0.85)'; g.strokeText(txt, 0, 0);
+        g.fillStyle = col; g.fillText(txt, 0, 0);
+        g.restore();
       }
       /* Waffenleiste oben: erscheint beim Wechseln, zeigt alle Plätze (es kommen weitere Waffen dazu) */
       function weaponIcon(i, cx, cy, s, on) {
@@ -2396,7 +2439,7 @@
       }
       function beginLevel(diff) {
         lastDiff = diff;
-        st.diff = diff; st.score = 0; st.ended = false; st.msg = []; st.t = 0; st.lockMsgT = 0; st.killWin = 0; st.killWinT = 0; st.lightFlash = 0; st.exitT = 0;
+        st.diff = diff; st.score = 0; st.ended = false; st.msg = []; st.t = 0; st.lockMsgT = 0; st.killWin = 0; st.killWinT = 0; st.lightFlash = 0; st.exitT = 0; st.respT = 0; st.respSaid = false; st.combo = 0; st.comboT = 0; st.comboPop = 0;
         ctx.setScore(0);
         loadLevel(0);
         showCodeInput(false);

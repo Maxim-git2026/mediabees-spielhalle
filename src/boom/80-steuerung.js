@@ -13,7 +13,7 @@
       }
       function beginLevel(diff) {
         lastDiff = diff;
-        st.diff = diff; st.score = 0; st.ended = false; st.msg = []; st.t = 0; st.lockMsgT = 0; st.killWin = 0; st.killWinT = 0; st.lightFlash = 0; st.exitT = 0;
+        st.diff = diff; st.score = 0; st.ended = false; st.msg = []; st.t = 0; st.lockMsgT = 0; st.killWin = 0; st.killWinT = 0; st.lightFlash = 0; st.exitT = 0; st.respT = 0; st.respSaid = false; st.combo = 0; st.comboT = 0; st.comboPop = 0;
         ctx.setScore(0);
         loadLevel(0);
         showCodeInput(false);

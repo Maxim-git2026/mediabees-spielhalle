@@ -112,7 +112,7 @@
       }
       function newFoe(type, x, y) {
         var d = FOES[type];
-        return { type: type, d: d, key: d.key, x: x, y: y, hp: d.hp * (st.diff >= 2 ? 1.1 : 1), state: 'idle', t: 0, cool: rnd(0.5, 1.5), atkT: 0, painT: 0, dieT: 0,
+        return { type: type, d: d, key: d.key, x: x, y: y, hp: d.hp * (DIFFS[st.diff].hp || 1), state: 'idle', t: 0, cool: rnd(0.5, 1.5), atkT: 0, painT: 0, dieT: 0,
           z: d.z, phase: Math.random() * TAU, sightT: Math.random() * 0.3, vx: 0, vy: 0, beepT: 0, dead: false, screamed: false, strafe: Math.random() < 0.5 ? 1 : -1, strafeT: rnd(1, 2.5), wake: 0 };
       }
 

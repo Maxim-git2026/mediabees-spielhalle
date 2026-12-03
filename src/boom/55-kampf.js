@@ -57,12 +57,14 @@
           else if (h.t < 40) addFx('puff', h.wx, h.wy, h.z, 0.3);
         }
         if (any) P.hits++;
-        if (heads) { au.headshot(); st.headT = 0.6; P.heads = (P.heads || 0) + 1; if (wp !== 2 || heads >= 2) quip(heads >= 3 ? 'KOPFTREFFER ×' + heads + '!' : 'KOPFTREFFER!', '#FF5A4C'); }
+        if (heads) { au.headshot(); st.headT = 0.6; P.heads = (P.heads || 0) + 1; }
         P.spreadT = 0.5;
         if (wp === 2) { /* nachladen sichtbar */ }
       }
       function punch() {
-        var best = null, bd = 99, dmg = irnd(2, 20) * (P.berserk ? 10 : 1);
+        /* Berserker: ×10 nur solange die Boxhandschuhe an sind (P.rageT, 20 s) */
+        var rage = P.rageT > 0;
+        var best = null, bd = 99, dmg = irnd(2, 20) * (rage ? 10 : 1);
         L.foes.forEach(function (f) {
           if (f.dead || f.state === 'dying') return;
           var dx = f.x - P.x, dy = f.y - P.y, d = Math.hypot(dx, dy);
@@ -73,8 +75,8 @@
         if (best) {
           au.punchHit(); hurt(best, dmg, P);
           addFx('spritz', best.x - Math.cos(P.a) * 0.2, best.y - Math.sin(P.a) * 0.2, 0.45, 0.24);
-          if (!ctx.reduce) ctx.fx.shake(P.berserk ? 0.15 : 0.08, P.berserk ? 6 : 3);
-          if (best.type) { var push = P.berserk ? 0.5 : 0.15; move(best, Math.cos(P.a) * push, Math.sin(P.a) * push, best.d.r); }
+          if (!ctx.reduce) ctx.fx.shake(rage ? 0.15 : 0.08, rage ? 6 : 3);
+          if (best.type) { var push = rage ? 0.5 : 0.15; move(best, Math.cos(P.a) * push, Math.sin(P.a) * push, best.d.r); }
         }
       }
       function autoSwitch() {
@@ -113,6 +115,25 @@
         var a = AKTE.filter(function (x) { return x.key === f.key; })[0];
         if (a) msg('Neu in der Gegner-Akte: ' + a.name + ' (Tab)', '#7FD3FF');
       }
+      /* Malocher: alle D.respawn Sekunden stehen bis zu 2 erledigte Wespen wieder auf */
+      function respawnFoes(dt) {
+        var D = DIFFS[st.diff];
+        if (!D.respawn || P.dead) return;
+        st.respT = (st.respT || 0) + dt;
+        if (st.respT < D.respawn) return;
+        st.respT = 0;
+        var cand = L.foes.filter(function (f) {
+          return f.dead && f.key !== 'kami' && !isBoss(f.key) && L.time - (f.deadAt || 0) > 6 && Math.hypot(f.x - P.x, f.y - P.y) > 5;
+        });
+        for (var n = 0; n < 2 && cand.length; n++) {
+          var f = cand.splice(Math.floor(Math.random() * cand.length), 1)[0], nf = newFoe(f.type, f.x, f.y);
+          for (var key in nf) f[key] = nf[key];
+          f.revived = true;
+          addFx('boomS', f.x, f.y, f.z + 0.1, 0.4); addFx('puff', f.x, f.y, f.z, 0.5);
+          wake(f, 0.5);
+          if (!st.respSaid) { st.respSaid = true; msg('Malocher: Erledigte Wespen stehen wieder auf!', '#FF5A4C'); }
+        }
+      }
       function wake(f, delay) {
         if (f.state !== 'idle') return;
         if (isBoss(f.key)) spot(f);
@@ -147,30 +168,32 @@
       function killFoe(f, src) {
         f.state = 'dying'; f.dieT = 0;
         var sp = spatial(f.x, f.y); au.splat(sp.pan, sp.vol); au.gibs(sp.pan, sp.vol * 0.6);
-        L.kills++; spot(f);
-        if (src !== 'self') addScore(f.d.pts);
-        if (f.d.drop === 'sta') L.items.push({ k: 'G', x: f.x, y: f.y, t: 0, dropped: true });
+        f.deadAt = L.time;
+        /* Wiederbelebte Wespen (Malocher) zählen nicht und geben weder Punkte noch Beute */
+        if (!f.revived) L.kills++;
+        spot(f);
+        if (src !== 'self' && !f.revived) addScore(f.d.pts);
+        if (f.revived) { /* nichts fallen lassen */ }
+        else if (f.d.drop === 'sta') L.items.push({ k: 'G', x: f.x, y: f.y, t: 0, dropped: true });
         if (f.d.drop === 'pol') L.items.push({ k: P.has[2] ? 'c' : 'F', x: f.x, y: f.y, t: 0, dropped: true });
         if (f.key === 'kami') explode(f.x, f.y, f.d.boom, f);
-        /* Sprüche: Mehrfach-Treffer, sonst ab und zu */
-        st.killWin = (st.killWinT > 0 ? st.killWin : 0) + 1; st.killWinT = 0.7;
-        if (st.killWin === 2) quip(pick(QUIPS_MULTI));
-        else if (st.killWin === 4) quip(pick(QUIPS_MASS), '#FF9F1A');
-        else if (st.killWin === 1 && Math.random() < 0.18) quip(pick(QUIPS_KILL));
+        /* Kombo: weitere Abschüsse innerhalb von 1,5 s zählen hoch, Anzeige oben in der Mitte (keine Sprüche mehr) */
+        st.killWin = (st.killWinT > 0 ? st.killWin : 0) + 1; st.killWinT = 1.5;
+        if (st.killWin >= 2) { st.combo = st.killWin; st.comboT = 2; st.comboPop = 1; }
       }
       function foeShoot(f) {
         var d = Math.hypot(P.x - f.x, P.y - f.y), sp = spatial(f.x, f.y);
         f.atkT = 0.35;
         if (f.key === 'feuer') {
           var a = Math.atan2(P.y - f.y, P.x - f.x);
-          L.balls.push({ x: f.x + Math.cos(a) * 0.4, y: f.y + Math.sin(a) * 0.4, z: f.z + 0.15, vx: Math.cos(a) * 5.2, vy: Math.sin(a) * 5.2, t: 0, src: f });
+          L.balls.push({ x: f.x + Math.cos(a) * 0.4, y: f.y + Math.sin(a) * 0.4, z: f.z + 0.15, vx: Math.cos(a) * 5.2 * (DIFFS[st.diff].ball || 1), vy: Math.sin(a) * 5.2 * (DIFFS[st.diff].ball || 1), t: 0, src: f });
           au.fireball(sp.pan, sp.vol);
           return;
         }
         au.enemyShot(f.key, sp.pan, sp.vol);
         var moving = Math.hypot(P.vx, P.vy) > 1 ? 0.15 : 0;
         for (var k = 0; k < f.d.pellets; k++) {
-          var chance = clamp(0.82 - d * 0.045 - moving, 0.12, 0.9);
+          var chance = clamp(0.82 - d * 0.045 - moving + (DIFFS[st.diff].aim || 0), 0.12, 0.92);
           if (Math.random() < chance) damagePlayer(irnd(f.d.shot[0], f.d.shot[1]), f.x, f.y);
         }
       }
@@ -241,6 +264,9 @@
         st.t += dt;
         if (st.lockMsgT > 0) st.lockMsgT -= dt;
         if (st.killWinT > 0) st.killWinT -= dt;
+        if (st.comboT > 0) st.comboT -= dt;
+        if (st.headT > 0) st.headT -= dt;
+        if (st.comboPop > 0) st.comboPop = Math.max(0, st.comboPop - dt * 5);
         if (st.lightFlash > 0) st.lightFlash -= dt;
         /* Spieler bewegen */
         var fwd = 0, side = 0, turn = 0;
@@ -306,6 +332,7 @@
         }
         /* Gegner, Feuerbälle, Fässer, Effekte */
         L.flowT -= dt; if (L.flowT <= 0) { L.flowT = 0.35; computeFlow(); }
+        respawnFoes(dt);
         var alerted = 0;
         for (var j = 0; j < L.foes.length; j++) { var f = L.foes[j]; updateFoe(f, dt); if (!f.dead && f.state !== 'idle' && f.state !== 'dying' && Math.hypot(f.x - P.x, f.y - P.y) < 16) alerted++; }
         au.setIntensity(alerted > 0 ? 1 : 0);

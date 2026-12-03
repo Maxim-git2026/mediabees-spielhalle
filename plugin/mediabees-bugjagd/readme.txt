@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.34.1
+Stable tag: 2.34.2
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,11 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.34.2 – 03.12.2026 =
+* BOOM 2026: Die zehnfache Schlagkraft vom Berserker-Honig endet jetzt zusammen mit den Boxhandschuhen (nach 20 Sekunden) und hält nicht mehr bis zum Ende der Sohle.
+* BOOM 2026: „Malocher!“ ist jetzt deutlich härter: mehr Schaden, zähere Wespen, die besser treffen, schnellere Feuerbälle. Alle 10 Sekunden stehen bis zu 2 erledigte Wespen wieder auf (ohne Punkte und ohne Beute).
+* BOOM 2026: Keine großen Sprüche mehr beim Abschuss oder Kopftreffer (sie lagen übereinander). Stattdessen oben eine Anzeige „KOMBO ×n“ für schnelle Abschüsse hintereinander, Kopftreffer zeigen ein kurzes rotes X am Fadenkreuz.
 
 = 2.34.1 – 03.12.2026 =
 * BOOM 2026: Pause jetzt mit Tab (Esc und P gehen auch). Esc beendet im Vollbild sonst den Vollbildmodus. In Chrome und Edge öffnet Esc im Vollbild jetzt auch das Pausenmenü, zum Verlassen des Vollbilds Esc lange drücken.

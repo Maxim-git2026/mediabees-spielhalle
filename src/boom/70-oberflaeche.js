@@ -11,6 +11,11 @@
           lg.fillStyle = 'rgba(255,255,255,0.75)';
           var cx = Math.round(W / 2), cy = Math.round(Hv / 2);
           lg.fillRect(cx - 3, cy, 2, 1); lg.fillRect(cx + 2, cy, 2, 1); lg.fillRect(cx, cy - 3, 1, 2); lg.fillRect(cx, cy + 2, 1, 2);
+          /* Kopftreffer: kurzes rotes X ums Fadenkreuz (statt Text) */
+          if (st.headT > 0) {
+            lg.fillStyle = 'rgba(255,70,50,' + Math.min(1, st.headT / 0.3) + ')';
+            for (var hk = 3; hk <= 5; hk++) { lg.fillRect(cx - hk, cy - hk, 1, 1); lg.fillRect(cx + hk, cy - hk, 1, 1); lg.fillRect(cx - hk, cy + hk, 1, 1); lg.fillRect(cx + hk, cy + hk, 1, 1); }
+          }
         }
         var vh = cssH - hudH;
         g.imageSmoothingEnabled = false;
@@ -48,7 +53,20 @@
           g.fillStyle = '#FDC506'; g.fillText(hint, cssW / 2, vh - 30);
         }
         if (st.wbarT > 0 && !P.dead) drawWeaponBar();
+        if (st.comboT > 0 && !P.dead) drawCombo(vh);
         if (P.dead) drawDeadText();
+      }
+      /* Kombo-Anzeige oben in der Mitte: „KOMBO ×n“, springt bei jedem weiteren Abschuss kurz auf */
+      function drawCombo(vh) {
+        var sz = clamp(cssW / 26, 16, 30), sc = 1 + (st.comboPop || 0) * 0.35, y = Math.max(64, vh * 0.17);
+        g.save(); g.globalAlpha = Math.min(1, st.comboT / 0.4);
+        g.translate(cssW / 2, y); g.scale(sc, sc);
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+        g.font = '900 ' + Math.round(sz) + 'px Poppins, sans-serif';
+        var txt = 'KOMBO ×' + st.combo, col = st.combo >= 4 ? '#FF9F1A' : '#FDC506';
+        g.lineWidth = sz * 0.22; g.strokeStyle = 'rgba(10,6,4,0.85)'; g.strokeText(txt, 0, 0);
+        g.fillStyle = col; g.fillText(txt, 0, 0);
+        g.restore();
       }
       /* Waffenleiste oben: erscheint beim Wechseln, zeigt alle Plätze (es kommen weitere Waffen dazu) */
       function weaponIcon(i, cx, cy, s, on) {
