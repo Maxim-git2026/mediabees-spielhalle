@@ -18,7 +18,7 @@
         { icons: ['kbd:Maus'], text: 'Umsehen und zielen (ins Bild klicken fängt die Maus). Ohne Maus: Pfeiltasten', kb: true },
         { icons: ['kbd:Klick', 'kbd:Strg'], text: 'Schießen', kb: true },
         { icons: ['kbd:E', 'kbd:Leertaste'], text: 'Benutzen: Türen, Schalter, verdächtige Wände', kb: true },
-        { icons: ['kbd:1', 'kbd:4'], text: 'Waffe wählen (auch Mausrad oder Q). Taste 1 wechselt zwischen Faust und Abbauhammer, falls du ihn gefunden hast', kb: true },
+        { icons: ['kbd:1', 'kbd:5'], text: 'Waffe wählen (auch Mausrad oder Q). Taste 1 wechselt zwischen Faust und Abbauhammer, falls du ihn gefunden hast', kb: true },
         { icons: ['tap'], text: 'Handy quer halten. Links Daumen-Stick zum Laufen, rechts wischen zum Umsehen, roter Knopf schießt, Hand-Knopf benutzt', touch: true },
         { icons: ['kbd:+', 'kbd:−'], text: 'Maus zu schnell oder zu langsam? Im Spiel einfach anpassen', kb: true },
         { icons: ['kbd:Tab'], text: 'Pause: Einstellungen und Gegner-Akte mit Tipps zu jedem Gegner', kb: true },
@@ -43,6 +43,7 @@
       var lc = document.createElement('canvas'), lg = lc.getContext('2d');
       var TX = null, SP = null;
       var set = { sens: 1, invert: false, music: 0.6, sfx: 0.9, joyLeft: true, skin: 'braun', bob: false, sprint: false, autoFire: true };
+      var seenLv = {}; /* Sohlen-Akte: welche Sohlen du schon betreten hast (gilt für diesen Besuch) */
       var seen = {}; /* Gegner-Akte: welche Gegner schon begegnet sind (gilt für diesen Besuch) */
       var au = makeAudio(ctx, set);
       var cssW = 0, cssH = 0, dpr = 1, W = 320, Hv = 180, hudH = 60, img = null, buf = null, zbuf = null, proj = 1;
@@ -68,17 +69,29 @@
           vR: new Float32Array((MW + 1) * (MH + 1)), vG: new Float32Array((MW + 1) * (MH + 1)), vB: new Float32Array((MW + 1) * (MH + 1)),
           ents: [], foes: [], items: [], decor: [], fx: [], balls: [], flow: new Int16Array(N), flowT: 0, seen: new Uint8Array(N),
           grate: new Array(N), hasGrate: false, belt: new Int8Array(N),
+          /* Wasser: 0 trocken, 1 knietief, 2 tief (sperrt), 3 knietief unter Strom; wgrp = Pumpen-Gruppe; sw = Schalter (Pumpe, Sicherung) */
+          water: new Uint8Array(N), wgrp: new Int8Array(N), hasWater: false, sw: {}, elecOn: false, lowering: [], rockets: [], tongues: [],
+          boss: null, bossDef: lv.boss || null,
           kills: 0, killsTotal: 0, itemsGot: 0, itemsTotal: 0, secrets: 0, secretsTotal: 0, time: 0, exitOn: false, alarmT: 0
         };
         st.mapOpen = false;
-        var posters = 0, lamps = [];
+        var posters = 0, lamps = [], PS = lv.posters || [0, 1, 2, 3, 4];
+        var pumpAt = {}; (lv.pumps || []).forEach(function (pp) { pumpAt[pp[1] * MW + pp[0]] = pp[2]; });
+        function wallish(ch, self) { return WALLS.indexOf(ch) >= 0 || ch === self; }
         for (var y = 0; y < MH; y++) for (var x = 0; x < MW; x++) {
-          var i = y * MW + x, c = lv.map[y][x], z = ZONES[lv.zone[y][x]] || ZONES.r;
+          var i = y * MW + x, c = lv.map[y][x], zc = lv.zone[y][x], z = (lv.zones && lv.zones[zc]) || ZONES[zc] || ZONES.r;
+          if (lv.water) {
+            var wc = lv.water[y][x];
+            if (wc === '~') L.water[i] = 1; else if (wc === 'e') { L.water[i] = 3; L.elecOn = true; } else if (wc >= '1' && wc <= '9') { L.water[i] = 2; L.wgrp[i] = +wc; }
+            if (L.water[i]) L.hasWater = true;
+          }
           L.zone[i] = z; L.ftex[i] = TX.flats[z.floor]; L.ctex[i] = TX.flats[z.ceil];
           if (WALLS.indexOf(c) >= 0) {
             L.solid[i] = 1;
-            L.tex[i] = c === 'P' ? TX.posters[posters++ % TX.posters.length] : TX[c];
+            L.tex[i] = c === 'P' ? TX.posters[PS[posters++ % PS.length]] : TX[c];
             if (c === 'X') L.exitCell = i;
+            if (c === 'N') L.sw[i] = { kind: 'pump', group: pumpAt[i] || 1, on: false };
+            if (c === 'O') L.sw[i] = { kind: 'fuse', on: true };
           } else if (c === 'I') {
             /* Gitterzaun: durchsichtige Fläche in Feldmitte, sperrt den Weg, aber nicht Sicht und Schüsse */
             var ghz = (WALLS + 'I').indexOf(lv.map[y][x - 1]) >= 0 && (WALLS + 'I').indexOf(lv.map[y][x + 1]) >= 0;
@@ -86,18 +99,27 @@
           } else if (BELTS.indexOf(c) >= 0) {
             /* Förderband: 1 → 2 ← 3 ↓ 4 ↑ */
             L.belt[i] = BELTS.indexOf(c) + 1; L.ftex[i] = TX.flats.band;
-          } else if (c === 'D' || c === 'R' || c === 'S' || c === 'Y') {
-            var hz = WALLS.indexOf(lv.map[y][x - 1]) >= 0 && WALLS.indexOf(lv.map[y][x + 1]) >= 0;
+          } else if (DOORS.indexOf(c) >= 0) {
+            /* nebeneinanderliegende gleiche Türen (Krötentor, 3 breit) gelten füreinander als Wand */
+            var hz = wallish(lv.map[y][x - 1], c) && wallish(lv.map[y][x + 1], c);
             var side = hz ? lv.map[y][x - 1] : lv.map[y - 1][x];
-            var d = { x: x, y: y, i: i, kind: c, hz: hz, open: 0, state: 0, timer: 0, tex: c === 'S' ? (TX.secret[side] || TX.secret.B) : TX[c], jamb: c === 'S' ? (TX[side] || TX.B) : TX.J, found: false };
+            if (side === c) side = '#';
+            var d = { x: x, y: y, i: i, kind: c, hz: hz, open: 0, state: 0, timer: 0, tex: c === 'S' ? (TX.secret[side] || TX.secret.B) : TX[c], jamb: c === 'S' ? (TX[side] || TX.B) : c === 'Q' ? TX['#'] : TX.J, found: false };
+            /* Gittertor steht offen, bis der Bosskampf beginnt */
+            if (c === '!') { d.open = 1; d.state = 1; }
             L.door[i] = d;
             if (c === 'S') L.secretsTotal++;
           } else {
             var ch = c;
             if (ch === 'p') { P = newPlayer(x + 0.5, y + 0.5); }
             else if (ch === '9') { if (st.diff >= 2) { L.foes.push(newFoe(8, x + 0.5, y + 0.5)); L.killsTotal++; } }
-            else if (FOES[ch]) { L.foes.push(newFoe(+ch, x + 0.5, y + 0.5)); L.killsTotal++; }
-            else if (ITEMS[ch]) { L.items.push({ k: ch, x: x + 0.5, y: y + 0.5, t: Math.random() * 6 }); L.itemsTotal++; }
+            else if (FOES[ch]) { L.foes.push(newFoe(isNaN(+ch) ? ch : +ch, x + 0.5, y + 0.5)); L.killsTotal++; }
+            else if (ITEMS[ch]) {
+              var it0 = { k: ch, x: x + 0.5, y: y + 0.5, t: Math.random() * 6 };
+              /* Currywurst im Bossraum: bekommt beim Bosskampf einen Käfig */
+              if (L.bossDef && ch === 'q' && Math.hypot(it0.x - L.bossDef.x, it0.y - L.bossDef.y) < 0.8) it0.boss = true;
+              L.items.push(it0); L.itemsTotal++;
+            }
             else if (DECOR[ch]) {
               var dd = DECOR[ch];
               L.decor.push({ k: ch, x: x + 0.5, y: y + 0.5, d: dd, hp: dd.barrel ? 20 : 0, boom: -1 });
@@ -116,10 +138,11 @@
         }
       }
       /* Ausrüstung, die man in die nächste Sohle mitnimmt (Grubenmarken und Berserker nicht) */
-      function kitOf(p) { return { has: p.has.slice(), sta: p.ammo.sta, pol: p.ammo.pol, hp: Math.max(1, Math.round(p.hp)), ar: Math.round(p.ar), lamp: p.lamp, wp: p.want }; }
+      function kitOf(p) { return { has: p.has.slice(), sta: p.ammo.sta, pol: p.ammo.pol, wab: p.ammo.wab, hp: Math.max(1, Math.round(p.hp)), ar: Math.round(p.ar), lamp: p.lamp, wp: p.want }; }
       function applyKit(k) {
         if (!k) return;
-        P.has = k.has.slice(); P.ammo.sta = k.sta; P.ammo.pol = k.pol; P.hp = k.hp; P.ar = k.ar; P.lamp = !!k.lamp;
+        P.has = k.has.slice(); while (P.has.length < WEAPONS.length) P.has.push(false);
+        P.ammo.sta = k.sta; P.ammo.pol = k.pol; P.ammo.wab = k.wab || 0; P.hp = k.hp; P.ar = k.ar; P.lamp = !!k.lamp;
         /* die Waffe, die man zuletzt in der Hand hatte, bleibt in der Hand */
         var w = k.wp >= 0 && P.has[k.wp] ? k.wp : P.has[1] ? 1 : 0; P.wp = P.want = w;
       }
@@ -130,21 +153,25 @@
         P.ammo.sta = Math.max(P.ammo.sta, m.sta || 0); P.ammo.pol = Math.max(P.ammo.pol, m.pol || 0);
       }
       function newPlayer(x, y) {
-        return { x: x, y: y, a: -PI / 2, pitch: 0, hp: 100, ar: 0, ammo: { sta: 50, pol: 0 }, has: [true, true, false, false, false], wp: 1, want: 1, lower: 0, spin: 0, spinA: 0,
+        return { x: x, y: y, a: -PI / 2, pitch: 0, hp: 100, ar: 0, ammo: { sta: 50, pol: 0, wab: 0 }, has: [true, true, false, false, false, false], wp: 1, want: 1, lower: 0, spin: 0, spinA: 0,
           anim: 0, cool: 0, flash: 0, bob: 0, bobAmt: 0, keys: {}, lamp: false, berserk: 0, hurtT: 0, hurtDir: 0, grin: 0, pickT: 0, dead: false, deadT: 0,
           vx: 0, vy: 0, kick: 0, spreadT: 0, painFace: 0, ouch: false, holdT: 0, smirk: 0, shots: 0, hits: 0, dmgTaken: 0, look: 0, lookT: 0, heartT: 0, reload: 0, rageT: 0 };
       }
       function newFoe(type, x, y) {
         var d = FOES[type];
-        return { type: type, d: d, key: d.key, x: x, y: y, hp: d.hp * (DIFFS[st.diff].hp || 1), state: 'idle', t: 0, cool: rnd(0.5, 1.5), atkT: 0, painT: 0, dieT: 0,
-          z: d.z, phase: Math.random() * TAU, sightT: Math.random() * 0.3, vx: 0, vy: 0, beepT: 0, dead: false, screamed: false, strafe: Math.random() < 0.5 ? 1 : -1, strafeT: rnd(1, 2.5), wake: 0 };
+        return { type: type, d: d, key: d.key, x: x, y: y, hp: d.hp * (DIFFS[st.diff].hp || 1), hp0: d.hp * (DIFFS[st.diff].hp || 1), state: 'idle', t: 0, cool: rnd(0.5, 1.5), atkT: 0, painT: 0, dieT: 0,
+          z: d.hangZ || d.z, hang: !!d.hangZ, phase: Math.random() * TAU, sightT: Math.random() * 0.3, vx: 0, vy: 0, beepT: 0, dead: false, screamed: false, strafe: Math.random() < 0.5 ? 1 : -1, strafeT: rnd(1, 2.5), wake: 0 };
       }
 
       /* ---------------------------------------------------------------- Welt-Abfragen */
-      function cellSolid(x, y, forFoe) {
+      function cellSolid(x, y, self) {
         if (x < 0 || y < 0 || x >= L.MW || y >= L.MH) return true;
         var i = y * L.MW + x;
         if (L.solid[i] || L.grate[i]) return true;
+        /* tiefes Wasser sperrt alle, die nicht fliegen oder schwimmen; Schwimmer bleiben im Wasser */
+        var sd = self && self.d;
+        if (L.water[i] === 2 && !(sd && (sd.fly || sd.swim))) return true;
+        if (sd && sd.swim && !L.water[i]) return true;
         var d = L.door[i];
         if (d) return d.open < 0.92;
         return false;
@@ -183,7 +210,7 @@
       /* Kreis gegen Raster bewegen, an Wänden entlanggleiten */
       function blockedAt(x, y, r, self) {
         var x0 = Math.floor(x - r), x1 = Math.floor(x + r), y0 = Math.floor(y - r), y1 = Math.floor(y + r);
-        for (var cy = y0; cy <= y1; cy++) for (var cx = x0; cx <= x1; cx++) if (cellSolid(cx, cy)) {
+        for (var cy = y0; cy <= y1; cy++) for (var cx = x0; cx <= x1; cx++) if (cellSolid(cx, cy, self)) {
           var nx = clamp(x, cx, cx + 1), ny = clamp(y, cy, cy + 1);
           if ((x - nx) * (x - nx) + (y - ny) * (y - ny) < r * r) return true;
         }
@@ -211,7 +238,7 @@
             var nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0);
             if (nx < 0 || ny < 0 || nx >= L.MW || ny >= L.MH) continue;
             var j = ny * L.MW + nx;
-            if (L.flow[j] >= 0 || L.solid[j] || L.grate[j]) continue;
+            if (L.flow[j] >= 0 || L.solid[j] || L.grate[j] || L.water[j] === 2) continue;
             var d = L.door[j];
             if (d && d.kind !== 'D' && d.open < 0.9) continue;
             L.flow[j] = nd; q[t++] = j;
@@ -229,10 +256,12 @@
       }
 
       /* ---------------------------------------------------------------- Türen, Schalter, Geheimnisse */
-      function openDoor(d, byFoe) {
+      function openDoor(d, byFoe, byScript) {
+        /* Krötentor und Gittertor bewegt nur der Bosskampf */
+        if ((d.kind === 'Q' || d.kind === '!') && !byScript) { if (!byFoe && d.kind === '!' && st.lockMsgT <= 0) { msg('Das Gitter rührt sich nicht.', '#FF7A6B'); au.locked(); st.lockMsgT = 1.2; } return false; }
         if (d.state === 1 || d.open > 0.95) { d.timer = 4; return true; }
-        var need = d.kind === 'R' ? 'red' : d.kind === 'Y' ? 'yellow' : null;
-        if (need && !P.keys[need]) { if (!byFoe) { if (st.lockMsgT <= 0) { msg('Du brauchst die ' + (need === 'red' ? 'rote' : 'gelbe') + ' Grubenmarke.', '#FF7A6B'); au.locked(); st.lockMsgT = 1.2; } } return false; }
+        var need = d.kind === 'R' ? 'red' : d.kind === 'Y' ? 'yellow' : d.kind === '+' ? 'blue' : null;
+        if (need && !P.keys[need]) { if (!byFoe) { if (st.lockMsgT <= 0) { msg('Du brauchst die ' + ({ red: 'rote', yellow: 'gelbe', blue: 'blaue' })[need] + ' Grubenmarke.', '#FF7A6B'); au.locked(); st.lockMsgT = 1.2; } } return false; }
         if (d.kind === 'S' && byFoe) return false;
         d.state = 1; d.timer = 4;
         var sp = spatial(d.x + 0.5, d.y + 0.5); au.door(sp.pan, sp.vol);
@@ -250,7 +279,22 @@
         var ci2 = Math.floor(P.y + Math.sin(P.a) * 0.6) * L.MW + Math.floor(P.x + Math.cos(P.a) * 0.6);
         if (L.door[ci2]) { openDoor(L.door[ci2]); return; }
         if (hitI >= 0 && hitI === L.exitCell) { exitLevel(); return; }
+        if (hitI >= 0 && L.sw[hitI]) { useSwitch(hitI, L.sw[hitI]); return; }
         if (hitI >= 0) { au.empty(); }
+      }
+      /* Schalter: Pumpe senkt das tiefe Wasser ihrer Gruppe (dauert ein paar Sekunden), Sicherung nimmt den Strom aus dem Wasser */
+      function useSwitch(i, sw) {
+        if (sw.kind === 'pump') {
+          if (sw.on) { msg('Die Pumpe läuft schon.'); au.empty(); return; }
+          sw.on = true; L.tex[i] = TX.N2; au.lever(); au.pump();
+          L.lowering.push({ group: sw.group, t: 0 });
+          msg('Pumpe läuft! Irgendwo sinkt das Wasser …', '#7FD3FF'); quip('PUMPE AN!', '#7FD3FF');
+          if (!ctx.reduce) ctx.fx.shake(0.4, 3);
+        } else if (sw.kind === 'fuse') {
+          if (!sw.on) { msg('Die Sicherung ist schon raus.'); au.empty(); return; }
+          sw.on = false; L.tex[i] = TX.O2; L.elecOn = false; au.lever(); au.powerDown();
+          msg('Sicherung raus! Der Strom im Wasser ist weg.', '#7FD3FF'); quip('STROM AUS!', '#7FD3FF');
+        }
       }
       function exitLevel() {
         if (L.exitOn) return;
@@ -282,14 +326,16 @@
         P.dead = true; P.deadT = 0; st.phase = 'dead';
         au.die(); au.music('off');
         releaseMouse();
-        st.deadLine = pick(QUIPS_DEAD);
+        st.deadLine = P.squash || P.squashHit ? pick(QUIPS_SQUASH) : pick(QUIPS_DEAD);
         if (!ctx.reduce) { ctx.fx.flash('229,50,45', 0.7); ctx.fx.shake(0.4, 8); }
       }
       function giveItem(it) {
         var k = ITEMS[it.k], used = false;
         if (k.hp) { var lim = k.hp[1]; if (P.hp < lim) { P.hp = Math.min(lim, P.hp + k.hp[0]); used = true; } }
         if (k.ar) { var lim2 = k.ar[1]; if (P.ar < lim2) { P.ar = Math.min(lim2, P.ar + k.ar[0]); used = true; } }
-        if (k.ammo) { var t = k.ammo[0], amt = k.ammo[1] * DIFFS[st.diff].ammo; if (P.ammo[t] < MAXAMMO[t]) { P.ammo[t] = Math.min(MAXAMMO[t], P.ammo[t] + amt); used = true; } }
+        /* Currywurst im Käfig: erst nach dem Bosskampf */
+        if (it.cage) return false;
+        if (k.ammo) { var t = k.ammo[0], amt = k.ammo[1] * (k.fixed ? 1 : DIFFS[st.diff].ammo); if (P.ammo[t] < MAXAMMO[t]) { P.ammo[t] = Math.min(MAXAMMO[t], P.ammo[t] + amt); used = true; } }
         if (k.weapon !== undefined && !P.has[k.weapon]) {
           P.has[k.weapon] = true; used = true; P.grin = 1.6; P.want = k.weapon; au.weapon();
           if (!ctx.reduce) ctx.fx.flash('253,197,6', 0.35);

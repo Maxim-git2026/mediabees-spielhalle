@@ -42,6 +42,7 @@
         P.cool = W0.rate; P.anim = 0.0001; P.shots++;
         if (wp === 0) { au.fist(); P.punchAt = 0.12; return; }
         if (wp === 4) { hammerHit(); return; }
+        if (W0.rocket) { fireRocket(W0.rocket); return; }
         P.flash = 0.07; st.lightFlash = wp === 3 ? 0.07 : 0.12;
         if (wp === 1) au.pistol();
         else if (wp === 3) { au.brummerShot(); if (!ctx.reduce && Math.random() < 0.3) ctx.fx.shake(0.06, 2); }
@@ -65,6 +66,38 @@
         if (heads) { au.headshot(); st.headT = 0.6; P.heads = (P.heads || 0) + 1; }
         P.spreadT = 0.5;
         if (wp === 2) { /* nachladen sichtbar */ }
+      }
+      /* Wabenwerfer: Riesenwabe mit Stachelspitze fliegt los und explodiert beim Aufprall (auch neben dir!) */
+      function fireRocket(R) {
+        P.flash = 0.1; st.lightFlash = 0.18; P.kick = 1; au.rocket();
+        if (!ctx.reduce) ctx.fx.shake(0.15, 5);
+        noiseAlert(14);
+        var slope = aimSlope();
+        if (slope === null || touchMode) {
+          /* Handy: in der Höhe auf das Ziel unter dem Fadenkreuz lenken */
+          var h = hitscan(P.a, null);
+          slope = h.obj && h.obj.type ? ((h.obj.z + h.obj.d.h * 0.5) - 0.42) / Math.max(0.5, h.t) : 0;
+        }
+        var ca = Math.cos(P.a), sa = Math.sin(P.a);
+        L.rockets.push({ x: P.x + ca * 0.3, y: P.y + sa * 0.3, z: 0.42, vx: ca * R.speed, vy: sa * R.speed, vz: slope * R.speed, t: 0, smokeT: 0, R: R });
+      }
+      function updateRockets(dt) {
+        for (var i = L.rockets.length - 1; i >= 0; i--) {
+          var r = L.rockets[i], boom = false, n = 3, sdt = dt / n;
+          r.t += dt; r.smokeT -= dt;
+          if (r.smokeT <= 0) { r.smokeT = 0.035; addFx('puff', r.x - r.vx * 0.02, r.y - r.vy * 0.02, r.z - 0.04, 0.45); }
+          for (var k = 0; k < n && !boom; k++) {
+            r.x += r.vx * sdt; r.y += r.vy * sdt; r.z += r.vz * sdt;
+            var cx = Math.floor(r.x), cy = Math.floor(r.y);
+            if ((cellSolid(cx, cy) && !L.grate[cy * L.MW + cx] && !(L.water[cy * L.MW + cx] === 2 && !L.solid[cy * L.MW + cx])) || r.z < 0.02 || r.z > 0.98 || r.t > 5) boom = true;
+            for (var j = 0; j < L.foes.length && !boom; j++) {
+              var f = L.foes[j]; if (f.dead || f.state === 'dying') continue;
+              if (Math.hypot(f.x - r.x, f.y - r.y) < f.d.r + 0.14 && r.z > f.z - 0.08 && r.z < f.z + f.d.h + 0.08) { hurtFoe(f, r.R.hit, P); boom = true; }
+            }
+            for (var b = 0; b < L.decor.length && !boom; b++) { var o = L.decor[b]; if (o.d.barrel && !o.gone && o.boom < 0 && Math.hypot(o.x - r.x, o.y - r.y) < 0.35 && r.z < 0.6) { o.boom = 0.05; boom = true; } }
+          }
+          if (boom) { L.rockets.splice(i, 1); explode(r.x - r.vx * 0.012, r.y - r.vy * 0.012, r.R.power, P, 0.6); }
+        }
       }
       function punch() {
         /* Berserker: ×10 nur solange die Boxhandschuhe an sind (P.rageT, 20 s) */
@@ -101,6 +134,7 @@
         if (!ctx.reduce && Math.random() < 0.4) ctx.fx.shake(0.06, 3);
         P.hits++;
       }
+      /* Ohne Munition: nie automatisch zum Wabenwerfer (Explosion trifft auch dich) */
       function autoSwitch() {
         if (P.has[3] && P.ammo.sta > 0) P.want = 3;
         else if (P.has[2] && P.ammo.pol > 0) P.want = 2;
@@ -123,6 +157,8 @@
       function autoTarget() {
         st.autoT = 0.08;
         var h = hitscan(P.a, aimSlope(), P.wp === 0 ? 1.4 : 16);
+        /* Wabenwerfer feuert am Handy nicht automatisch, wenn das Ziel zu nah ist */
+        if (P.wp === 5 && h.t < 3) return false;
         return !!(h.obj && h.obj.type && h.obj.state !== 'idle');
       }
       function cycleWeapon(dir) {
@@ -134,7 +170,7 @@
       function noiseAlert(range) {
         for (var i = 0; i < L.foes.length; i++) {
           var f = L.foes[i];
-          if (f.dead || f.state !== 'idle') continue;
+          if (f.dead || f.state !== 'idle' || f.d.boss) continue;
           var c = L.flow[Math.floor(f.y) * L.MW + Math.floor(f.x)];
           if (c >= 0 && c <= range) wake(f, rnd(0.05, 0.4));
         }
@@ -175,13 +211,14 @@
 
       /* ---------------------------------------------------------------- Effekte in der Welt */
       function addFx(kind, x, y, z, life) { L.fx.push({ kind: kind, x: x, y: y, z: z, t: 0, life: life }); }
-      function explode(x, y, power, src) {
+      /* selfK: Anteil des Schadens, der dich selbst trifft (Wabenwerfer etwas weniger als ein Fass) */
+      function explode(x, y, power, src, selfK) {
         addFx('boom', x, y, 0.15, 0.5);
         st.lightFlash = 0.35;
         var sp = spatial(x, y); au.boom(sp.pan, sp.vol);
         if (!ctx.reduce) ctx.fx.shake(clamp(0.5 - sp.d * 0.04, 0.1, 0.45), clamp(14 - sp.d, 3, 12));
         var R = 2.6;
-        if (!P.dead) { var dp = Math.hypot(P.x - x, P.y - y); if (dp < R && los(x, y, P.x, P.y)) damagePlayer(power * (1 - dp / R) + 4, x, y); }
+        if (!P.dead) { var dp = Math.hypot(P.x - x, P.y - y); if (dp < R && los(x, y, P.x, P.y)) damagePlayer((power * (1 - dp / R) + 4) * (selfK || 1), x, y); }
         L.foes.forEach(function (f) { if (f.dead || f.state === 'dying') return; var d = Math.hypot(f.x - x, f.y - y); if (d < R && los(x, y, f.x, f.y)) hurtFoe(f, power * 1.4 * (1 - d / R) + 6, src || 'boom'); });
         L.decor.forEach(function (o) { if (o.d.barrel && !o.gone && o.boom < 0) { var d = Math.hypot(o.x - x, o.y - y); if (d < R && d > 0.05) o.boom = 0.18 + d * 0.06; } });
         noiseAlert(16);
@@ -190,10 +227,14 @@
       /* ---------------------------------------------------------------- Gegner */
       function hurtFoe(f, n, src) {
         if (f.dead || f.state === 'dying') return;
+        /* die Kröte ist erst im Bosskampf verwundbar */
+        if (f.d.boss && !(L.boss && L.boss.state === 'fight')) return;
         f.hp -= n; f.flashT = 0.08;
         if (f.state === 'idle') wake(f, 0);
         if (f.hp <= 0) { killFoe(f, src); return; }
-        var painChance = { wespe: 0.45, wach: 0.7, flinte: 0.6, feuer: 0.3, kami: 0.15, milbe: 0.5 }[f.key];
+        if (f.hang) { f.dropV = f.dropV || 0.1; }
+        if (f.d.boss) { toadHurt(f); return; }
+        var painChance = { wespe: 0.45, wach: 0.7, flinte: 0.6, feuer: 0.3, kami: 0.15, milbe: 0.5, spinne: 0.5, frosch: 0.5, gelbrand: 0.35 }[f.key];
         if (Math.random() < painChance) { f.painT = 0.22; f.atkT = 0; var sp = spatial(f.x, f.y); au.pain(sp.pan, sp.vol); }
       }
       function killFoe(f, src) {
@@ -208,6 +249,7 @@
         else if (f.d.drop === 'sta') L.items.push({ k: 'G', x: f.x, y: f.y, t: 0, dropped: true });
         if (f.d.drop === 'pol') L.items.push({ k: P.has[2] ? 'c' : 'F', x: f.x, y: f.y, t: 0, dropped: true });
         if (f.key === 'kami') explode(f.x, f.y, f.d.boom, f);
+        if (f.d.boss) bossDone(f);
         /* Kombo: weitere Abschüsse innerhalb von 1,5 s zählen hoch, Anzeige oben in der Mitte (keine Sprüche mehr) */
         st.killWin = (st.killWinT > 0 ? st.killWin : 0) + 1; st.killWinT = 1.5;
         if (st.killWin >= 2) { st.combo = st.killWin; st.comboT = 2; st.comboPop = 1; }
@@ -274,7 +316,18 @@
         /* Krabbler auf dem Förderband fahren mit */
         if (!f.d.fly) { var fb = BELT_DIR[L.belt[Math.floor(f.y) * L.MW + Math.floor(f.x)]]; if (fb) move(f, fb[0] * BELT_SPEED * dt, fb[1] * BELT_SPEED * dt, f.d.r); }
         var dx = P.x - f.x, dy = P.y - f.y, dist = Math.hypot(dx, dy);
-        f.z = f.d.z + (f.d.fly ? Math.sin(f.t * 3 + f.phase) * 0.05 : 0);
+        if (f.d.boss) { if (f.state !== 'idle') updateToad(f, dt, dist); return; }
+        /* Spinne an der Decke: wartet, fällt nach dem Wecken herunter */
+        if (f.hang) {
+          if (f.state !== 'idle' || f.dropV) {
+            f.dropV = (f.dropV || 0.1) + dt * 9; f.z -= f.dropV * dt;
+            if (f.z <= 0) { f.z = 0; f.hang = false; var sp9 = spatial(f.x, f.y); au.thud(sp9.pan, sp9.vol * 0.7); if (f.state === 'idle') wake(f, 0); }
+            return;
+          }
+        } else if (f.d.hop) f.z = f.hopZ || 0;
+        else f.z = f.d.z + (f.d.fly ? Math.sin(f.t * 3 + f.phase) * 0.05 : 0);
+        /* Gelbrandkäfer: abgetaucht, bis du in der Nähe bist */
+        if (f.d.swim) { var nearW = f.state !== 'idle' && dist < 6.5; if (nearW && f.sub !== false) { var spb = spatial(f.x, f.y); au.splash(spb.pan, spb.vol); addFx('splash', f.x, f.y, 0.02, 0.4); } f.sub = !nearW; }
         if (f.state === 'idle') {
           f.sightT -= dt;
           if (f.sightT <= 0) { f.sightT = 0.25; if (dist < 17 && !P.dead && los(f.x, f.y, P.x, P.y)) wake(f, rnd(0.1, 0.5)); }
@@ -298,6 +351,12 @@
           f.beepT -= dt;
           if (f.beepT <= 0) { f.beepT = clamp(dist * 0.08, 0.08, 0.6); var sp1 = spatial(f.x, f.y); au.beep(sp1.pan, sp1.vol); }
           if (dist < f.d.r + 0.28 + 0.25) { killFoe(f, 'self'); return; }
+        }
+        /* Frosch: Zunge raus (zieht dich heran) */
+        if (f.d.tongue && f.see && dist < f.d.tongue.range && dist > 0.9 && f.cool <= 0) {
+          f.cool = rnd(1.6, 2.6) * D.cool; f.atkT = 0.6; f.hopZ = 0;
+          launchTongue(f, f.d.tongue, 15, 0.08);
+          return;
         }
         if ((f.d.shot || f.d.ball) && f.see && dist < 18 && f.cool <= 0) {
           f.cool = rnd(1.3, 2.4) * D.cool * (f.key === 'feuer' ? 1.2 : 1);
@@ -324,10 +383,131 @@
         var sw = f.see && f.key !== 'kami' && f.key !== 'milbe' ? 0.45 : f.key === 'milbe' ? 0.25 : 0;
         var vx = (dirx - diry * f.strafe * sw) * spd, vy = (diry + dirx * f.strafe * sw) * spd;
         var moved = move(f, vx * dt, vy * dt, f.d.r);
+        /* Frosch hüpft beim Laufen */
+        if (f.d.hop) { f.hopT = (f.hopT || 0) + dt * 2.4; f.hopZ = moved ? Math.abs(Math.sin(f.hopT * PI)) * 0.22 : 0; if (moved && Math.floor(f.hopT) !== Math.floor(f.hopT - dt * 2.4) && L.water[Math.floor(f.y) * L.MW + Math.floor(f.x)]) addFx('splash', f.x, f.y, 0.02, 0.35); }
         /* Türen öffnen, wenn sie davor stehen */
         var fi = Math.floor(f.y + diry * 0.6) * L.MW + Math.floor(f.x + dirx * 0.6);
         if (L.door[fi] && L.door[fi].kind === 'D') openDoor(L.door[fi], true);
         if (!moved) f.strafe = -f.strafe;
+      }
+
+      /* ---------------------------------------------------------------- Zunge (Frosch und Kröte): schnellt geradeaus, trifft nur, wenn nichts im Weg ist */
+      function launchTongue(f, T, speed, w) {
+        var a = Math.atan2(P.y - f.y, P.x - f.x), wall = ray(f.x, f.y, Math.cos(a), Math.sin(a)).dist;
+        L.tongues.push({ src: f, a: a, len: 0, max: Math.min(T.range, wall - 0.1), speed: speed, T: T, out: true, w: w, z: f.z + f.d.h * 0.42 });
+        var sp = spatial(f.x, f.y); au.tongue(sp.pan, sp.vol);
+      }
+      function updateTongues(dt) {
+        for (var i = L.tongues.length - 1; i >= 0; i--) {
+          var tg = L.tongues[i], f = tg.src;
+          if (f.dead || f.state === 'dying') { L.tongues.splice(i, 1); continue; }
+          if (tg.out) {
+            tg.len += tg.speed * dt;
+            var ca = Math.cos(tg.a), sa = Math.sin(tg.a), px = P.x - f.x, py = P.y - f.y, along = px * ca + py * sa, off = Math.abs(px * sa - py * ca);
+            if (!P.dead && along > 0 && along <= tg.len + 0.2 && off < 0.3 + tg.w * 2) {
+              tg.out = false; tg.hold = 0.12;
+              damagePlayer(irnd(tg.T.dmg[0], tg.T.dmg[1]), f.x, f.y);
+              var pl = tg.T.pull / 0.28; P.pull = { vx: -ca * pl, vy: -sa * pl, t: 0.28 };
+              var sp = spatial(f.x, f.y); au.slurp(sp.pan, Math.max(0.6, sp.vol));
+            } else if (tg.len >= tg.max) { tg.len = tg.max; tg.out = false; tg.hold = 0.08; }
+          } else if (tg.hold > 0) tg.hold -= dt;
+          else { tg.len -= tg.speed * 1.4 * dt; if (tg.len <= 0) L.tongues.splice(i, 1); }
+        }
+      }
+      /* ---------------------------------------------------------------- Riesenkröte (geheimer Zwischenboss) */
+      function toadPh(f) { var k = f.hp / f.hp0; return k > 0.5 ? 0 : k > 0.25 ? 1 : 2; }
+      function toadHurt(f) {
+        if (f.hp <= 0) { killFoe(f, P); return; }
+        var ph = toadPh(f);
+        if (ph > (f.ph || 0)) {
+          f.ph = ph; var sp = spatial(f.x, f.y); au.croak(sp.pan, 1, ph);
+          quip(ph === 1 ? 'DIE KRÖTE WIRD GELB VOR WUT!' : 'JETZT SIEHT SIE ROT!', ph === 1 ? '#FDC506' : '#FF5A4C');
+          if (!ctx.reduce) ctx.fx.flash(ph === 1 ? '253,197,6' : '229,50,45', 0.35);
+        }
+      }
+      function toadFree(f, x, y) {
+        var r = f.d.r * 0.85, x0 = Math.floor(x - r), x1 = Math.floor(x + r), y0 = Math.floor(y - r), y1 = Math.floor(y + r);
+        for (var cy = y0; cy <= y1; cy++) for (var cx = x0; cx <= x1; cx++) if (cellSolid(cx, cy, f)) {
+          var nx = clamp(x, cx, cx + 1), ny = clamp(y, cy, cy + 1);
+          if ((x - nx) * (x - nx) + (y - ny) * (y - ny) < r * r) return false;
+        }
+        return true;
+      }
+      function toadStartHop(f, dist) {
+        var sk = [1, 1.35, 1.75][f.ph || 0], dx = (P.x - f.x) / (dist || 1), dy = (P.y - f.y) / (dist || 1), cand = [];
+        /* rot: ab und zu ein Satz auf dich zu */
+        if ((f.ph || 0) === 2 && Math.random() < 0.4) { var dd = Math.min(2.4, dist - 0.4); if (dd > 0.6) cand.push([f.x + dx * dd, f.y + dy * dd]); }
+        /* weit weg (z. B. noch in der Höhle): erst Richtung Raummitte bzw. auf die Mittelachse springen */
+        if (dist > 5.5 && L.bossDef) {
+          var ex = L.bossDef.x - f.x, ey = L.bossDef.y - f.y, el = Math.hypot(ex, ey) || 1;
+          if (Math.abs(ex) > 0.25) cand.push([L.bossDef.x, f.y]);
+          [2.4, 1.4].forEach(function (l) { if (el > 1) cand.push([f.x + ex / el * Math.min(l, el), f.y + ey / el * Math.min(l, el)]); });
+        }
+        var sd = Math.random() < 0.5 ? 1 : -1;
+        [sd, -sd].forEach(function (s0) { [rnd(1.6, 2.6), 1.1].forEach(function (l) { cand.push([f.x - dy * s0 * l, f.y + dx * s0 * l]); }); });
+        for (var i = 0; i < cand.length; i++) {
+          var c = cand[i];
+          if (toadFree(f, c[0], c[1]) && toadFree(f, (f.x + c[0]) / 2, (f.y + c[1]) / 2)) {
+            f.bp = 'hop'; f.bpT = 0; f.hopDur = 0.62 / sk; f.hx0 = f.x; f.hy0 = f.y; f.hx1 = c[0]; f.hy1 = c[1];
+            var sp = spatial(f.x, f.y); au.hopUp(sp.pan, sp.vol); return;
+          }
+        }
+        f.hops = 0; toadInflate(f);
+      }
+      function toadInflate(f) { var sk = [1, 1.35, 1.75][f.ph || 0]; f.bp = 'inflate'; f.bpT = 0; f.bpDur = 0.85 / sk; var sp = spatial(f.x, f.y); au.croak(sp.pan, sp.vol, f.ph || 0); }
+      function updateToad(f, dt, dist) {
+        var sk = [1, 1.35, 1.75][f.ph || 0];
+        if (f.crushT > 0) f.crushT -= dt;
+        if (P.dead) return;
+        f.bpT += dt;
+        if (f.bp === 'wait' || f.bp === 'pause' || f.bp === 'rest') {
+          f.z = 0;
+          if (f.bpT >= (f.bp === 'wait' ? 1.3 : f.bp === 'pause' ? 0.28 / sk : 0.7 / sk)) { if (!f.hops) f.hops = irnd(1, 2); toadStartHop(f, dist); }
+        } else if (f.bp === 'hop') {
+          var k = Math.min(1, f.bpT / f.hopDur);
+          f.x = f.hx0 + (f.hx1 - f.hx0) * k; f.y = f.hy0 + (f.hy1 - f.hy0) * k; f.z = Math.sin(k * PI) * 0.32;
+          if (k >= 1) {
+            f.z = 0; f.hops--;
+            var sp = spatial(f.x, f.y); au.thud(sp.pan, sp.vol); if (!ctx.reduce) ctx.fx.shake(0.2, clamp(9 - sp.d, 2, 7));
+            if (f.hops > 0 || Math.hypot(P.x - f.x, P.y - f.y) > 5.5) { f.bp = 'pause'; f.bpT = 0; } else toadInflate(f);
+          }
+        } else if (f.bp === 'inflate') {
+          if (f.bpT >= f.bpDur) { f.bp = 'tongue'; f.bpT = 0; launchTongue(f, { range: 9.5, dmg: [14, 22], pull: 1.7 }, 13 * Math.sqrt(sk), 0.16); }
+        } else if (f.bp === 'tongue') {
+          if (!L.tongues.some(function (tg) { return tg.src === f; }) || f.bpT > 2) { f.bp = 'rest'; f.bpT = 0; }
+        }
+        /* Berührung: schwer = zerquetscht, leicht = zurückgeschleudert und viel Schaden */
+        if (f.z < 0.15 && dist < f.d.r + 0.32 && !(f.crushT > 0)) crushPlayer(f, dist);
+      }
+      function crushPlayer(f, dist) {
+        f.crushT = 1.2;
+        var sp = spatial(f.x, f.y); au.thud(sp.pan, 1);
+        if (st.diff >= 2) { P.squash = true; P.hp = 0; P.hurtT = 1; P.painFace = 0.5; die(); return; }
+        var dx = (P.x - f.x) / (dist || 1), dy = (P.y - f.y) / (dist || 1);
+        P.pull = { vx: dx * 2.2 / 0.3, vy: dy * 2.2 / 0.3, t: 0.3 };
+        P.squashHit = true; damagePlayer(50, f.x, f.y); P.squashHit = false;
+        if (!ctx.reduce) ctx.fx.shake(0.35, 9);
+      }
+      /* Bosskampf: Gitter fällt zu, Käfig über die Wurst, Krötentor auf, Musik */
+      function startBoss(f) {
+        L.boss = { state: 'fight', toad: f, barT: 0 };
+        for (var k in L.door) { var d = L.door[k]; if (!d) continue; if (d.kind === '!') d.state = 0; if (d.kind === 'Q') openDoor(d, false, true); }
+        L.items.forEach(function (it) { if (it.boss) { it.cage = 1; it.cageZ = 1; } });
+        f.state = 'chase'; f.wake = 0; f.bp = 'wait'; f.bpT = 0; f.ph = 0; spot(f);
+        au.gate(); au.croak(0, 1, 0); au.music('boss');
+        ctx.fx.banner('RIESENKRÖTE!', '#7CFF8A');
+        msg('Eine Falle! Die Currywurst ist eingesperrt …', '#FF7A6B');
+        if (!ctx.reduce) ctx.fx.shake(0.5, 6);
+      }
+      function bossDone(f) {
+        L.boss.state = 'done';
+        for (var k in L.door) { var d = L.door[k]; if (d && d.kind === '!') { d.state = 1; d.timer = 0; } }
+        L.items.forEach(function (it) { if (it.boss) it.cage = 0; });
+        [[-0.5, 0], [0.5, 0]].forEach(function (o) { L.items.push({ k: 'k', x: f.x + o[0], y: f.y + o[1], t: 0, dropped: true }); });
+        au.music('level', L.n); au.gate();
+        quip('RIESENKRÖTE ERLEDIGT!', '#7CFF8A');
+        msg('Das Gitter ist offen. Guten Appetit!', '#7CFF8A');
+        if (!ctx.reduce) ctx.fx.flash('124,255,138', 0.4);
       }
 
       /* ---------------------------------------------------------------- Ablauf im Spiel */
@@ -351,6 +531,9 @@
         if (joy) { fwd += clamp(-joy.dy, -1, 1); side += clamp(joy.dx, -1, 1); }
         var shift = held.ShiftLeft || held.ShiftRight;
         var spd = set.sprint ? (shift ? 3.9 : 2.6) : (shift ? 2.1 : 3.9);
+        /* Waten im knietiefen Wasser macht langsam */
+        var pci = Math.floor(P.y) * L.MW + Math.floor(P.x), pw = L.water[pci];
+        if (pw === 1 || pw === 3) spd *= 0.62;
         var len = Math.hypot(fwd, side); if (len > 1) { fwd /= len; side /= len; }
         P.a += turn * 2.6 * dt * set.sens;
         var ca = Math.cos(P.a), sa = Math.sin(P.a);
@@ -358,11 +541,19 @@
         P.vx += (tvx - P.vx) * Math.min(1, dt * 12); P.vy += (tvy - P.vy) * Math.min(1, dt * 12);
         if (!P.dead) {
           move(P, P.vx * dt, P.vy * dt, 0.27);
+          /* Zunge zieht heran, Kröte schleudert weg */
+          if (P.pull && P.pull.t > 0) { var pdt = Math.min(dt, P.pull.t); move(P, P.pull.vx * pdt, P.pull.vy * pdt, 0.27); P.pull.t -= dt; }
+          /* Platschen beim Waten, Strom im Wasser */
+          if ((pw === 1 || pw === 3) && Math.hypot(P.vx, P.vy) > 0.6) { st.splashT = (st.splashT || 0) - dt; if (st.splashT <= 0) { st.splashT = 0.36; au.splash(rnd(-0.3, 0.3), 0.7); addFx('splash', P.x + Math.cos(P.a) * 0.5, P.y + Math.sin(P.a) * 0.5, 0.02, 0.4); } }
+          if (pw === 3 && L.elecOn) {
+            st.zapT = (st.zapT || 0) - dt;
+            if (st.zapT <= 0) { st.zapT = 0.3; damagePlayer(7); au.zap(); st.zapFx = 0.18; if (!st.zapSaid) { st.zapSaid = true; msg('Strom im Wasser! Such den Sicherungskasten.', '#7FD3FF'); } }
+          } else st.zapT = 0;
           /* Förderband unter den Füßen zieht mit */
           var bdir = BELT_DIR[L.belt[Math.floor(P.y) * L.MW + Math.floor(P.x)]];
           if (bdir) { move(P, bdir[0] * BELT_SPEED * dt, bdir[1] * BELT_SPEED * dt, 0.27); P.onBelt = true; } else P.onBelt = false;
           /* gegen eine Tür laufen öffnet sie (praktisch am Handy) */
-          if (len > 0.3) { var di = Math.floor(P.y + sa * 0.55 * Math.sign(fwd || 1)) * L.MW + Math.floor(P.x + ca * 0.55 * Math.sign(fwd || 1)); var dd = L.door[di]; if (dd && dd.kind !== 'S' && dd.state === 0) openDoor(dd); }
+          if (len > 0.3) { var di = Math.floor(P.y + sa * 0.55 * Math.sign(fwd || 1)) * L.MW + Math.floor(P.x + ca * 0.55 * Math.sign(fwd || 1)); var dd = L.door[di]; if (dd && dd.kind !== 'S' && dd.kind !== 'Q' && dd.kind !== '!' && dd.state === 0) openDoor(dd); }
         }
         var sp = Math.hypot(P.vx, P.vy);
         P.bobAmt += ((sp > 0.5 ? 1 : 0) - P.bobAmt) * Math.min(1, dt * 6);
@@ -408,9 +599,38 @@
         /* Türen */
         for (var k in L.door) {
           var d = L.door[k]; if (!d) continue;
-          if (d.state === 1) { d.open = Math.min(1, d.open + dt * 1.6); if (d.open >= 1 && d.kind !== 'S') { d.timer -= dt; if (d.timer <= 0 && !occupied(d)) { d.state = 0; var s2 = spatial(d.x + 0.5, d.y + 0.5); au.door(s2.pan, s2.vol * 0.7); } } }
+          if (d.state === 1) { d.open = Math.min(1, d.open + dt * 1.6); if (d.open >= 1 && d.kind !== 'S' && d.kind !== 'Q' && d.kind !== '!') { d.timer -= dt; if (d.timer <= 0 && !occupied(d)) { d.state = 0; var s2 = spatial(d.x + 0.5, d.y + 0.5); au.door(s2.pan, s2.vol * 0.7); } } }
           else if (d.open > 0) { d.open = Math.max(0, d.open - dt * 1.6); if (occupied(d)) d.state = 1; }
         }
+        /* Türen, die der Bosskampf zuhält */
+        if (L.boss && L.boss.state === 'fight') for (var kd in L.door) { var dg = L.door[kd]; if (dg && dg.kind === '!' && dg.state === 1 && !occupied(dg)) dg.state = 0; }
+        /* Bosskampf startet, wenn man der Currywurst zu nahe kommt */
+        if (L.bossDef && !L.boss && !P.dead && Math.hypot(P.x - L.bossDef.x, P.y - L.bossDef.y) < L.bossDef.r) {
+          var toad = L.foes.filter(function (f) { return f.d.boss && !f.dead; })[0];
+          if (toad) startBoss(toad);
+        }
+        if (L.boss) L.boss.barT = Math.min(1, L.boss.barT + dt * (L.boss.state === 'fight' ? 2 : -1));
+        L.items.forEach(function (it) { if (it.cageZ > 0) it.cageZ = Math.max(0, it.cageZ - dt * 4); });
+        /* Pumpen: Wasser sinkt langsam, dann ist es knietief */
+        L.lowK = L.lowK || {};
+        for (var lw = L.lowering.length - 1; lw >= 0; lw--) {
+          var lo = L.lowering[lw]; lo.t += dt; L.lowK[lo.group] = Math.min(1, lo.t / 3);
+          lo.gT = (lo.gT || 0) - dt; if (lo.gT <= 0) { lo.gT = 0.5; au.gurgle(); }
+          if (lo.t >= 3) {
+            for (var wi = 0; wi < L.water.length; wi++) if (L.water[wi] === 2 && L.wgrp[wi] === lo.group) L.water[wi] = 1;
+            L.lowering.splice(lw, 1); L.lowK[lo.group] = 0; computeFlow();
+            msg('Das Wasser ist abgepumpt. Jetzt kann man durchwaten.', '#7FD3FF');
+          }
+        }
+        /* Kabel im Wasser sprühen Funken, solange Strom drauf ist */
+        if (L.elecOn) L.decor.forEach(function (o) {
+          if (!o.d.cable) return;
+          if (Math.random() < dt * 7) addFx('funke', o.x + rnd(-0.3, 0.3), o.y + rnd(-0.3, 0.3), rnd(0.02, 0.35), 0.14);
+          o.snd = (o.snd || 0) - dt; if (o.snd <= 0) { o.snd = rnd(0.4, 0.9); var spc = spatial(o.x, o.y); if (spc.d < 9) au.crackle(spc.pan, spc.vol); }
+        });
+        if (st.zapFx > 0) st.zapFx -= dt;
+        updateRockets(dt);
+        updateTongues(dt);
         /* Gegner, Feuerbälle, Fässer, Effekte */
         L.flowT -= dt; if (L.flowT <= 0) { L.flowT = 0.35; computeFlow(); }
         respawnFoes(dt);

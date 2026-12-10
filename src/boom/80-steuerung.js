@@ -31,7 +31,7 @@
         lastStart = { diff: diff, lvl: n, kit: kit ? JSON.parse(JSON.stringify(kit)) : null };
         st.diff = diff; st.lvl = n; st.ended = false; st.msg = []; st.t = 0; st.lockMsgT = 0; st.killWin = 0; st.killWinT = 0; st.lightFlash = 0; st.exitT = 0; st.respT = 0; st.respSaid = false; st.combo = 0; st.comboT = 0; st.comboPop = 0;
         if (st.ranked === undefined) st.ranked = true;
-        loadLevel(n);
+        loadLevel(n); seenLv[n] = true;
         applyKit(kit);
         applyMinKit(LEVELS[n].minKit);
         /* ab der 3. Sohle hat man die Helmlampe sowieso */
@@ -46,7 +46,11 @@
       }
       function lockMouse() {
         if (touchMode || !cv.requestPointerLock || locked) return;
-        try { var pr = cv.requestPointerLock(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+        /* unadjustedMovement = rohe Mausdaten ohne Beschleunigung (weniger Sprünge in Chrome); sonst normal */
+        try {
+          var pr = cv.requestPointerLock({ unadjustedMovement: true });
+          if (pr && pr.catch) pr.catch(function () { try { var p2 = cv.requestPointerLock(); if (p2 && p2.catch) p2.catch(function () {}); } catch (e2) {} });
+        } catch (e) { try { cv.requestPointerLock(); } catch (e3) {} }
       }
       function releaseMouse() {
         held.mouse = false;
@@ -54,6 +58,7 @@
       }
       function onLockChange() {
         locked = document.pointerLockElement === cv;
+        mouseF.t = performance.now(); mouseF.avg = 6;
         if (!locked) {
           held.mouse = false;
           /* Esc gibt die Maus frei (der Browser schluckt dabei die Taste) → eigenes Pausenmenü */
@@ -62,6 +67,16 @@
         }
       }
       document.addEventListener('pointerlockchange', onLockChange);
+      /* Maus-Filter: Chrome liefert im Pointer-Lock manchmal riesige Fantasie-Sprünge (Sicht dreht sich „von allein“ weg).
+         Kurz nach dem Fangen alles ignorieren, danach einzelne Ausreißer weit über dem gleitenden Mittel verwerfen. */
+      var mouseF = { t: 0, avg: 6 };
+      function mouseOk(mx, my) {
+        if (performance.now() - mouseF.t < 60) return false;
+        var m = Math.max(Math.abs(mx), Math.abs(my));
+        if (m > 180 && m > mouseF.avg * 8) { mouseF.avg = Math.min(60, mouseF.avg * 1.5); return false; }
+        mouseF.avg += (m - mouseF.avg) * 0.15;
+        return true;
+      }
 
       /* ---------------------------------------------------------------- Schleife */
       function update(dt) {
@@ -80,7 +95,7 @@
           var SY = curStory();
           for (var i = 0; i < SY.length; i++) {
             acc += SY[i].t.length;
-            if (before < acc && now >= acc && SY[i].sfx) { if (SY[i].sfx === 'buzz') au.buzz('wespe', 0, 1); else au.weapon(); }
+            if (before < acc && now >= acc && SY[i].sfx) { if (SY[i].sfx === 'buzz') au.buzz('wespe', 0, 1); else if (SY[i].sfx === 'croak') au.croak(0, 1, 0); else au.weapon(); }
             acc += INTRO_PAUSE;
           }
         }
@@ -180,6 +195,7 @@
         }
         if (st.paused || st.phase !== 'play') return;
         if (locked && e.pointerType === 'mouse') {
+          if (!mouseOk(e.movementX || 0, e.movementY || 0)) return;
           P.a += (e.movementX || 0) * 0.0012 * set.sens;
           P.pitch = clamp(P.pitch - (e.movementY || 0) * 0.18 * set.sens * (set.invert ? -1 : 1) * (Hv / 200), -Hv * 0.42, Hv * 0.42);
           return;
@@ -238,6 +254,7 @@
         if (c === 'Digit2' || c === 'Numpad2') { selectWeapon(1); return true; }
         if (c === 'Digit3' || c === 'Numpad3') { selectWeapon(2); return true; }
         if (c === 'Digit4' || c === 'Numpad4') { selectWeapon(3); return true; }
+        if (c === 'Digit5' || c === 'Numpad5') { selectWeapon(5); return true; }
         if (c === 'KeyQ') { cycleWeapon(1); return true; }
         if ((c === 'KeyE' || c === 'Space') && !e.repeat) { useAction(); return true; }
         if (c === 'KeyF') { held.KeyF = true; return true; }
@@ -286,7 +303,7 @@
           return {
             st: st, P: function () { return P; }, L: function () { return L; }, startGame: function (diff, n, kit) { st.score = 0; st.ranked = true; beginLevel(diff, n || 0, kit || null); }, intro: startGame, showIntro: showIntro, tallyNext: tallyNext, kitOf: function () { return kitOf(P); }, fire: fire, useAction: useAction, finishLevel: finishLevel, set: set, unlocked: unlocked,
             tp: function (x, y, a) { P.x = x; P.y = y; if (a !== undefined) P.a = a; }, hold: held,
-            give: function () { P.has = [true, true, true, true, true]; P.ammo.sta = 200; P.ammo.pol = 50; P.keys.red = true; P.keys.yellow = true; P.lamp = true; },
+            give: function () { P.has = [true, true, true, true, true, true]; P.ammo.sta = 200; P.ammo.pol = 50; P.ammo.wab = 20; P.keys.red = true; P.keys.yellow = true; P.keys.blue = true; P.lamp = true; },
             god: function () { P.hp = 999999; }, drawFace: drawFace, au: au,
             aim: function (f, frac) { var d = Math.hypot(f.x - P.x, f.y - P.y); P.a = Math.atan2(f.y - P.y, f.x - P.x); P.pitch = ((f.z + f.d.h * frac) - 0.5) / d * proj; }
           };

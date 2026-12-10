@@ -152,21 +152,69 @@
     });
     /* Tür mit Warnstreifen und Sichtfenster */
     function door(kind) {
-      var red = kind === 'red', yel = kind === 'yellow';
+      var red = kind === 'red', yel = kind === 'yellow', blu = kind === 'blue';
       return texCanvas(function (g, rg) {
         g.fillStyle = '#4E545C'; g.fillRect(0, 0, TS, TS);
         g.fillStyle = '#5E656E'; g.fillRect(3, 3, 58, 58);
-        g.fillStyle = '#23272C'; g.fillRect(22, 10, 20, 12); g.fillStyle = red ? '#5A1410' : yel ? '#4A3A08' : '#14202A'; g.fillRect(24, 12, 16, 8);
+        g.fillStyle = '#23272C'; g.fillRect(22, 10, 20, 12); g.fillStyle = red ? '#5A1410' : yel ? '#4A3A08' : blu ? '#0A1E4A' : '#14202A'; g.fillRect(24, 12, 16, 8);
         g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(25, 13, 6, 2);
-        for (var x = -16; x < TS; x += 12) { g.fillStyle = red ? '#E5322D' : '#FDC506'; g.beginPath(); g.moveTo(x, 54); g.lineTo(x + 6, 54); g.lineTo(x + 14, 44); g.lineTo(x + 8, 44); g.fill(); }
+        for (var x = -16; x < TS; x += 12) { g.fillStyle = red ? '#E5322D' : blu ? '#2F7BFF' : '#FDC506'; g.beginPath(); g.moveTo(x, 54); g.lineTo(x + 6, 54); g.lineTo(x + 14, 44); g.lineTo(x + 8, 44); g.fill(); }
         g.fillStyle = '#1A1A1A'; g.fillRect(3, 43, 58, 1); g.fillRect(3, 54, 58, 1);
-        if (red || yel) { g.beginPath(); g.arc(32, 32, 6, 0, TAU); g.fillStyle = red ? '#E5322D' : '#FDC506'; g.fill(); g.lineWidth = 2; g.strokeStyle = red ? '#3A0A08' : '#5A4200'; g.stroke(); g.fillStyle = '#FFF6D2'; g.fillRect(30, 30, 2, 2); }
+        if (red || yel || blu) { g.beginPath(); g.arc(32, 32, 6, 0, TAU); g.fillStyle = red ? '#E5322D' : blu ? '#2F7BFF' : '#FDC506'; g.fill(); g.lineWidth = 2; g.strokeStyle = red ? '#3A0A08' : blu ? '#0A1E4A' : '#5A4200'; g.stroke(); g.fillStyle = '#FFF6D2'; g.fillRect(30, 30, 2, 2); }
         else { g.fillStyle = '#2A2E33'; g.fillRect(48, 28, 6, 10); g.fillStyle = '#C9CED6'; g.fillRect(49, 29, 4, 3); }
         [[5, 5], [56, 5], [5, 56], [56, 56]].forEach(function (p) { rivet(g, p[0], p[1]); });
         noise(g, rg, 180, ['#2A2E33', '#7A5030'], 0.4);
       });
     }
-    T.D = door(null); T.R = door('red'); T.Y = door('yellow');
+    T.D = door(null); T.R = door('red'); T.Y = door('yellow'); T['+'] = door('blue');
+    /* 2. Sohle: Gittertor (fällt beim Bosskampf zu) – Stäbe vor dunklem Gang */
+    T['!'] = texCanvas(function (g) {
+      g.fillStyle = '#0B0D0C'; g.fillRect(0, 0, TS, TS);
+      g.fillStyle = 'rgba(80,120,70,0.25)'; g.fillRect(0, 40, TS, 24);
+      for (var x = 2; x < TS; x += 8) { g.fillStyle = '#5E646C'; g.fillRect(x, 0, 3, TS); g.fillStyle = '#9AA3AD'; g.fillRect(x, 0, 1, TS); g.fillStyle = '#2A2D32'; g.fillRect(x + 3, 0, 1, TS); }
+      g.fillStyle = '#4A5058'; g.fillRect(0, 6, TS, 4); g.fillRect(0, 50, TS, 4);
+      for (var k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#141414' : '#FDC506'; g.fillRect(k * 8, 0, 8, 4); }
+      for (var s = 2; s < TS; s += 8) { g.fillStyle = '#C9CED6'; g.beginPath(); g.moveTo(s, 64); g.lineTo(s + 3, 64); g.lineTo(s + 1.5, 58); g.fill(); }
+    });
+    /* Krötentor: bemooster Fels mit Schleim, öffnet sich nur, wenn die Kröte kommt */
+    T.Q = texCanvas(function (g, rg) {
+      g.fillStyle = '#3A3A2A'; g.fillRect(0, 0, TS, TS);
+      noise(g, rg, 900, ['#24241A', '#4E5236', '#2E3A1E', '#5A5A40'], 0.85);
+      g.fillStyle = 'rgba(90,150,50,0.55)'; for (var i = 0; i < 26; i++) { var mx = Math.floor(rg() * TS), my = Math.floor(rg() * 20); g.fillRect(mx, my, 3 + Math.floor(rg() * 5), 2 + Math.floor(rg() * 3)); }
+      g.fillStyle = 'rgba(160,220,90,0.55)'; for (var d = 0; d < 9; d++) { var dx = Math.floor(rg() * TS), dl = 8 + Math.floor(rg() * 26); g.fillRect(dx, 10, 2, dl); g.fillRect(dx - 1, 10 + dl, 4, 3); }
+      g.fillStyle = '#1A1C12'; g.fillRect(0, 60, TS, 4);
+    });
+    /* Pumpenschalter: Schalttafel mit großem Handrad und Anzeige (aus = rot, an = grün) */
+    function pumpTex(on) {
+      return texCanvas(function (g, rg) {
+        g.drawImage(texToCanvas(T.M), 0, 0);
+        g.fillStyle = '#2E4A5A'; g.fillRect(8, 6, 48, 52); g.fillStyle = '#3E6274'; g.fillRect(10, 8, 44, 48);
+        pixText(g, 'PUMPE', 32, 10, 1, '#FDC506', 'center');
+        g.beginPath(); g.arc(32, 36, 12, 0, TAU); g.lineWidth = 3; g.strokeStyle = on ? '#3BE06A' : '#E5322D'; g.stroke();
+        for (var k = 0; k < 6; k++) { var a = k / 6 * TAU + (on ? 0.5 : 0); g.beginPath(); g.moveTo(32, 36); g.lineTo(32 + Math.cos(a) * 12, 36 + Math.sin(a) * 12); g.lineWidth = 2; g.stroke(); }
+        g.fillStyle = '#C9CED6'; g.beginPath(); g.arc(32, 36, 3, 0, TAU); g.fill();
+        g.fillStyle = '#111'; g.fillRect(14, 18, 12, 6); g.fillStyle = on ? '#3BE06A' : '#E5322D'; g.fillRect(15, 19, on ? 10 : 3, 4);
+        g.fillStyle = on ? '#3BE06A' : '#5A1410'; g.beginPath(); g.arc(47, 21, 3, 0, TAU); g.fill();
+        pixText(g, on ? 'AN' : 'AUS', 32, 51, 1, on ? '#3BE06A' : '#FF7A6B', 'center');
+        noise(g, rg, 80, ['#1A2A30', '#7A5030'], 0.4);
+      });
+    }
+    T.N = pumpTex(false); T.N2 = pumpTex(true);
+    /* Sicherungskasten: grauer Kasten mit Blitz und Hebel (an = Strom im Wasser) */
+    function fuseTex(on) {
+      return texCanvas(function (g, rg) {
+        g.drawImage(texToCanvas(T.W), 0, 0);
+        g.fillStyle = '#5E646C'; g.fillRect(12, 6, 40, 52); g.fillStyle = '#7A828C'; g.fillRect(14, 8, 36, 48);
+        g.fillStyle = '#FDC506'; g.beginPath(); g.moveTo(14, 8); g.lineTo(30, 8); g.lineTo(26, 16); g.lineTo(14, 16); g.fill();
+        g.fillStyle = '#111'; g.beginPath(); g.moveTo(22, 9); g.lineTo(18, 13); g.lineTo(21, 13); g.lineTo(19, 16); g.lineTo(24, 11); g.lineTo(21, 11); g.closePath(); g.fill();
+        for (var k = 0; k < 4; k++) { g.fillStyle = '#2A2D32'; g.fillRect(17 + k * 8, 20, 5, 10); g.fillStyle = on ? '#E9A800' : '#555'; g.fillRect(18 + k * 8, on ? 21 : 25, 3, 4); }
+        g.fillStyle = '#1A1A1A'; g.fillRect(29, 34, 6, 18);
+        g.save(); g.translate(32, 48); g.rotate(on ? -0.6 : 0.6); g.fillStyle = '#C9CED6'; g.fillRect(-2, -16, 4, 16); g.fillStyle = on ? '#E5322D' : '#3BE06A'; g.beginPath(); g.arc(0, -17, 4, 0, TAU); g.fill(); g.restore();
+        g.fillStyle = on ? '#7FD3FF' : '#333'; g.beginPath(); g.arc(44, 40, 3, 0, TAU); g.fill();
+        noise(g, rg, 80, ['#2A2E33', '#7A5030'], 0.4);
+      });
+    }
+    T.O = fuseTex(true); T.O2 = fuseTex(false);
     /* Türrahmen (Seitenwand neben Türen) */
     T.J = texCanvas(function (g, rg) {
       g.fillStyle = '#3C4148'; g.fillRect(0, 0, TS, TS);
@@ -192,12 +240,15 @@
       function (g) { g.fillStyle = '#1A1A1A'; g.fillRect(8, 10, 48, 40); g.fillStyle = '#FDC506'; g.fillRect(10, 12, 44, 36); pixText(g, 'GLÜCK', 32, 18, 2, '#1A1A1A', 'center'); pixText(g, 'AUF!', 32, 32, 2, '#1A1A1A', 'center'); },
       function (g) { pixText(g, 'DIE', 32, 14, 2, '#F2F2F2', 'center'); pixText(g, 'MASCHINE', 32, 27, 1, '#3BE06A', 'center'); pixText(g, 'WAR HIER', 32, 36, 1, '#F2F2F2', 'center'); g.strokeStyle = '#FF8AD8'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, 48); g.lineTo(54, 44); g.stroke(); },
       function (g) { g.fillStyle = '#F1E9D2'; g.fillRect(9, 8, 46, 48); g.fillStyle = '#E5322D'; g.fillRect(9, 8, 46, 10); pixText(g, 'ACHTUNG', 32, 11, 1, '#FFF', 'center'); art.wasp && (function () { g.save(); g.translate(32, 33); g.scale(0.35, 0.35); art.wasp(g, 0.3); g.restore(); })(); pixText(g, 'HELM AUF!', 32, 47, 1, '#222', 'center'); },
-      function (g) { g.fillStyle = '#F1E9D2'; g.fillRect(10, 6, 44, 50); pixText(g, 'GESUCHT', 32, 9, 1, '#222', 'center'); g.fillStyle = '#FDC506'; g.beginPath(); g.arc(32, 28, 9, 0, TAU); g.fill(); g.fillStyle = '#111'; g.fillRect(25, 26, 14, 3); pixText(g, 'ALLES-', 32, 42, 1, '#222', 'center'); pixText(g, 'MACHER', 32, 48, 1, '#222', 'center'); }
+      function (g) { g.fillStyle = '#F1E9D2'; g.fillRect(10, 6, 44, 50); pixText(g, 'GESUCHT', 32, 9, 1, '#222', 'center'); g.fillStyle = '#FDC506'; g.beginPath(); g.arc(32, 28, 9, 0, TAU); g.fill(); g.fillStyle = '#111'; g.fillRect(25, 26, 14, 3); pixText(g, 'ALLES-', 32, 42, 1, '#222', 'center'); pixText(g, 'MACHER', 32, 48, 1, '#222', 'center'); },
+      /* 2. Sohle: Schild „Baden verboten!“ und Gummienten-Rennen */
+      function (g) { g.fillStyle = '#F2F2F2'; g.fillRect(8, 10, 48, 42); g.strokeStyle = '#E5322D'; g.lineWidth = 3; g.strokeRect(9.5, 11.5, 45, 39); pixText(g, 'BADEN', 32, 15, 2, '#E5322D', 'center'); pixText(g, 'VERBOTEN!', 32, 30, 1, '#E5322D', 'center'); g.strokeStyle = '#2F7BFF'; g.lineWidth = 2; g.beginPath(); for (var w = 0; w < 4; w++) { g.moveTo(14 + w * 9, 44); g.quadraticCurveTo(18 + w * 9, 40, 22 + w * 9, 44); } g.stroke(); },
+      function (g) { g.fillStyle = '#F1E9D2'; g.fillRect(9, 6, 46, 50); pixText(g, 'ENTEN-', 32, 9, 1, '#222', 'center'); pixText(g, 'RENNEN', 32, 15, 1, '#222', 'center'); g.fillStyle = '#FDC506'; g.beginPath(); g.ellipse(30, 34, 10, 6, 0, 0, TAU); g.fill(); g.beginPath(); g.arc(37, 27, 5, 0, TAU); g.fill(); g.fillStyle = '#FF7A1A'; g.fillRect(41, 27, 5, 2); g.fillStyle = '#111'; g.fillRect(38, 25, 1, 1); pixText(g, 'SIEGER:', 32, 43, 1, '#222', 'center'); pixText(g, 'SPRÜCHEKL.', 32, 49, 1, '#B3261E', 'center'); }
     ];
     T.posters = POSTERS.map(function (draw) { return texCanvas(function (g) { g.drawImage(texToCanvas(T.B), 0, 0); draw(g); }); });
     /* Geheimwände: gleiche Wand, aber mit feinem Riss */
     T.secret = {};
-    ['W', 'B', 'M', '#', 'T', 'H', 'Z', 'V', 'E'].forEach(function (k) {
+    ['W', 'B', 'M', '#', 'T', 'H', 'Z', 'V', 'E', 'N', 'O'].forEach(function (k) {
       T.secret[k] = texCanvas(function (g) {
         g.drawImage(texToCanvas(T[k]), 0, 0);
         g.strokeStyle = 'rgba(10,8,6,0.75)'; g.lineWidth = 1; g.beginPath(); g.moveTo(30, 6); g.lineTo(33, 18); g.lineTo(29, 30); g.lineTo(34, 41); g.lineTo(31, 56); g.stroke();
@@ -227,6 +278,10 @@
       noise(g, rg, 200, ['#2A2A30', '#26201A'], 0.6);
     });
     F.schild = texCanvas(function (g, rg) { g.fillStyle = '#2A2D32'; g.fillRect(0, 0, TS, TS); g.fillStyle = '#3E434A'; g.fillRect(2, 0, 28, TS); g.fillRect(34, 0, 28, TS); g.fillStyle = '#141619'; g.fillRect(30, 0, 4, TS); [8, 40].forEach(function (y) { rivet(g, 6, y); rivet(g, 24, y); rivet(g, 38, y); rivet(g, 56, y); }); noise(g, rg, 260, ['#1A1A1A', '#6A4A2A'], 0.5); });
+    /* 2. Sohle: Grubenwasser (knietief, hell genug um den Boden zu ahnen), tiefes Wasser (dunkel), Schlamm */
+    F.wasser = texCanvas(function (g, rg) { g.fillStyle = '#1E4A50'; g.fillRect(0, 0, TS, TS); noise(g, rg, 500, ['#163A40', '#2A6066', '#3E5A44'], 0.7); g.strokeStyle = 'rgba(170,230,235,0.35)'; g.lineWidth = 1; for (var i = 0; i < 7; i++) { var y = Math.floor(rg() * TS), x = Math.floor(rg() * 40); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 6, y - 2, x + 12 + rg() * 10, y); g.stroke(); } });
+    F.tief = texCanvas(function (g, rg) { g.fillStyle = '#0A1E2A'; g.fillRect(0, 0, TS, TS); noise(g, rg, 400, ['#06141C', '#123040'], 0.7); g.strokeStyle = 'rgba(120,190,210,0.3)'; g.lineWidth = 1; for (var i = 0; i < 6; i++) { var y = Math.floor(rg() * TS), x = Math.floor(rg() * 40); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 7, y - 2, x + 14 + rg() * 10, y); g.stroke(); } });
+    F.schlamm = texCanvas(function (g, rg) { g.fillStyle = '#2E3020'; g.fillRect(0, 0, TS, TS); noise(g, rg, 1100, ['#1E2014', '#3E4428', '#4A5230', '#24281A'], 0.8); g.fillStyle = 'rgba(120,170,70,0.3)'; for (var i = 0; i < 12; i++) g.fillRect(Math.floor(rg() * TS), Math.floor(rg() * TS), 4, 2); });
     T.flats = F;
     return T;
   }

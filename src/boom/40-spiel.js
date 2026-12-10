@@ -176,6 +176,45 @@
       g.fillStyle = '#2A2D32'; g.fillRect(hx0 - 40 * u + vx, hy0 - 4 * u + vy, 80 * u, 9 * u);
       glove(g, hx0 + 36 * u + vx, hy0 + vy, 14 * u, -0.2);
       glove(g, hx0 - 36 * u + vx, hy0 + vy, 14 * u, 0.3);
+    } else if (wp === 5) {
+      /* Wabenwerfer: sechseckiges Rohr auf der Schulter (rechts unten → Bildmitte), gelb-schwarze Warnstreifen, vorn steckt die Riesenwabe */
+      var rk = o.anim > 0 ? Math.max(0, 1 - o.anim * 1.6) : 0, ox5 = rk * 10 * u, oy5 = rk * 16 * u;
+      var nx = W * 0.7 + ox5, ny = H + 12 * u + oy5, fx5 = W * 0.59 + ox5 * 0.5, fy5 = H - 60 * u + oy5 * 0.6, RN = 30 * u, RF = 13 * u;
+      var lhx = nx + (fx5 - nx) * 0.5 - 8 * u, lhy = ny + (fy5 - ny) * 0.5 + RN * 0.55;
+      sleeve(g, W * 0.18, H + 16 * u, lhx, lhy, 17 * u);
+      /* Rohr: Mantel aus sechs Flächen (nur die sichtbaren drei), von hinten nach vorn */
+      var pN = [], pF = [];
+      for (var k5 = 0; k5 < 6; k5++) { var a5 = k5 * PI / 3 + PI / 6; pN.push([nx + Math.cos(a5) * RN, ny + Math.sin(a5) * RN * 0.8]); pF.push([fx5 + Math.cos(a5) * RF, fy5 + Math.sin(a5) * RF * 0.8]); }
+      var faceCol = ['#B88A00', '#E9A800', '#FDC506', '#D99A00', '#9A7000', '#7A5800'];
+      [3, 4, 2, 5, 1, 0].forEach(function (fi) {
+        var a0 = pN[fi], a1 = pN[(fi + 1) % 6], b1 = pF[(fi + 1) % 6], b0 = pF[fi];
+        g.fillStyle = faceCol[fi]; g.beginPath(); g.moveTo(a0[0], a0[1]); g.lineTo(a1[0], a1[1]); g.lineTo(b1[0], b1[1]); g.lineTo(b0[0], b0[1]); g.closePath(); g.fill();
+        g.strokeStyle = '#3A2008'; g.lineWidth = Math.max(1, 1.2 * u); g.stroke();
+        /* zwei schwarze Warnstreifen-Bänder */
+        [0.3, 0.62].forEach(function (k6) {
+          var q0 = [a0[0] + (b0[0] - a0[0]) * k6, a0[1] + (b0[1] - a0[1]) * k6], q1 = [a1[0] + (b1[0] - a1[0]) * k6, a1[1] + (b1[1] - a1[1]) * k6], k7 = k6 + 0.09;
+          var q2 = [a1[0] + (b1[0] - a1[0]) * k7, a1[1] + (b1[1] - a1[1]) * k7], q3 = [a0[0] + (b0[0] - a0[0]) * k7, a0[1] + (b0[1] - a0[1]) * k7];
+          g.fillStyle = 'rgba(20,20,20,0.92)'; g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.lineTo(q2[0], q2[1]); g.lineTo(q3[0], q3[1]); g.closePath(); g.fill();
+        });
+      });
+      /* vordere Öffnung mit Riesenwabe (Spitze = Stachel) */
+      g.fillStyle = '#1A1208'; g.beginPath(); pF.forEach(function (pp, i5) { if (i5) g.lineTo(pp[0], pp[1]); else g.moveTo(pp[0], pp[1]); }); g.closePath(); g.fill();
+      if (!o.flash && rk < 0.4) {
+        art.hex(g, fx5, fy5, RF * 0.72, '#FDC506', '#7A4A10', Math.max(1, u));
+        art.hex(g, fx5 - RF * 0.22, fy5 - RF * 0.12, RF * 0.26, '#FFE27A', '#B07A10', Math.max(1, 0.7 * u));
+        art.hex(g, fx5 + RF * 0.24, fy5 + RF * 0.08, RF * 0.26, '#FFE27A', '#B07A10', Math.max(1, 0.7 * u));
+      }
+      if (o.flash) {
+        /* Rückstrahl hinten rechts und Mündungsfeuer vorn */
+        g.fillStyle = 'rgba(255,200,90,0.75)'; g.beginPath(); g.ellipse(W * 0.9, H, 34 * u, 20 * u, -0.6, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(255,230,120,0.95)'; g.beginPath(); for (var f5 = 0; f5 < 12; f5++) { var af5 = f5 / 12 * TAU, rr5 = (f5 % 2 ? 10 : 24) * u; g.lineTo(fx5 + Math.cos(af5) * rr5, fy5 - 4 * u + Math.sin(af5) * rr5 * 0.7); } g.closePath(); g.fill();
+        g.fillStyle = '#FFF'; g.beginPath(); g.arc(fx5, fy5 - 4 * u, 7 * u, 0, TAU); g.fill();
+      }
+      /* Griff und Hände: links vorn am Rohr, rechts am Abzug unten */
+      glove(g, lhx, lhy, 12 * u, 0.5);
+      g.fillStyle = '#2A2D32'; g.fillRect(nx - 6 * u, ny - 16 * u, 8 * u, 16 * u);
+      sleeve(g, W * 0.98, H + 16 * u, nx - 2 * u, ny - 2 * u, 18 * u);
+      glove(g, nx - 2 * u, ny - 4 * u, 12 * u, -0.2);
     } else {
       var r2 = o.anim > 0 ? Math.max(0, 1 - o.anim * 3) : 0, rl = o.reload, cy2 = H - 18 * u + r2 * 14 * u + rl * 30 * u, cx2 = W * 0.5;
       g.save(); g.translate(cx2, cy2); g.rotate(rl * 0.35);
@@ -200,3 +239,4 @@
   /* ------------------------------------------------------------------ Sprüche */
   var QUIPS_HURT = ['Aua!', 'Das gibt ’nen Stich.', 'Nicht ins Gesicht!'];
   var QUIPS_DEAD = ['SCHICHT IM SCHACHT!', 'Kumpel, das war nix.', 'DU BIST TOT! (peinlich)'];
+  var QUIPS_SQUASH = ['PLATT WIE ’NE FLUNDER!', 'ZERQUETSCHT! (Kröte 1, Kumpel 0)'];

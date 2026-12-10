@@ -2,7 +2,7 @@
 
 WordPress-Plugin „MediaBees Spielhalle“ (früher „MediaBees Arcade (404)“, Ordner und IDs unverändert) für mediabees.de (WordPress + Elementor Pro).
 Es ersetzt die 404-Seite durch eine kleine Spielhalle mit Top-10-Ranglisten wie am Automaten
-und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.35.2**.
+und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.36.0**.
 
 ## So sind die Notizen aufgeteilt (bitte einhalten)
 Diese Datei wird in **jedem** Chat geladen und soll deshalb kurz bleiben. Details stehen in eigenen Dateien:
@@ -109,7 +109,7 @@ Feedback bisher abgeschlossen: Hummelhopser (passt), A40-Flitzer, Pollenpfad, Wa
 ### Nächste Spiele (in dieser Reihenfolge)
 Offen, Nutzer entscheidet. Alternative zum Wimmelbild wäre „Finde die Unterschiede“ (auf dem Handy eng).
 Ideenliste: Doodle-Jump-Prinzip.
-**BOOM 2026** (Ich-Shooter) ist seit 2.30.0 gebaut, seit 2.35.0 mit zwei Sohlen (4. und 3. Sohle). Weitere Sohlen (Kampagne mit 5) folgen nach Feedback.
+**BOOM 2026** (Ich-Shooter) ist seit 2.30.0 gebaut, seit 2.36.0 mit drei Sohlen (4., 3. und 2. Sohle). Weitere Sohlen (Kampagne mit 5) folgen nach Feedback. 2.36.0 (2. Sohle, Riesenkröte, Wabenwerfer, Sohlen-Akte): Nutzer testet.
 Grundsatz (Nutzer, 2.24): lieber wenige richtig gute Spiele als viele, die keiner spielt. Lieblinge des Nutzers: Bienen-Solitär, Bienen-Blitz, Bienenboom, Pollenrausch.
 Gestrichen: Bubble Ball, Schach.
 

@@ -156,15 +156,37 @@
         clank: '..........x.....',
         calm: [[146.83, 174.61, 220], [146.83, 174.61, 220], [116.54, 146.83, 174.61], [116.54, 146.83, 174.61], [130.81, 164.81, 196], [130.81, 164.81, 196], [110, 138.59, 164.81], [110, 138.59, 164.81]],
         arp: [0, 2, 1, 3, 0, 2, 1, 2], arpEvery: 4, pluckVol: [0.12, 0.08], pulse: true, amb: 'machine'
+      },
+      /* 2. Sohle: abgesoffen – langsam und schwer (Doom), tiefes C, ruhig in c-Moll mit viel Hall, Tropfen und fernes Pumpen-Wummern */
+      {
+        step: 0.12,
+        riff: [
+          'C-----c-c-C---G-', 'C-----c-c-F---E-',
+          'C-----c-c-C---G-', 'c-c-c-c-F-E-D-B-',
+          'C-------G-------', 'F-------E---D---',
+          'ccC-ccC-ccE-D-C-', 'ccC-ccC-ccG-F-E-'
+        ],
+        notes: { c: 65.41, C: 65.41, D: 69.3, E: 77.78, F: 87.31, G: 98, B: 61.74 }, mute: 'c',
+        kick: ['x.......x.x.....', 'x.x.x.x.x.x.x.xx'], snare: '........x.......', hat: 'x...x...x...x...', hatVol: 0.06,
+        calm: [[130.81, 155.56, 196], [130.81, 155.56, 196], [103.83, 130.81, 155.56], [103.83, 130.81, 155.56], [116.54, 146.83, 174.61], [116.54, 146.83, 174.61], [98, 123.47, 146.83], [98, 123.47, 146.83]],
+        arp: [0, 1, 2, 3, 2, 1, 0, 2], arpEvery: 4, pluckVol: [0.15, 0.1], amb: 'water'
       }
     ];
+    /* Boss-Musik (Riesenkröte): kurz, schnell, Doppelbass durchgehend, nur Metal */
+    SONGS.boss = {
+      step: 0.075,
+      riff: ['eeeeE-eeG-eeF-E-', 'eeeeE-eeG-eeB-A-', 'eeeeE-eeG-eeF-E-', 'G-G-F-F-E-E-D-D-'],
+      notes: NOTE, mute: 'e', kick: ['xxxxxxxxxxxxxxxx', 'xxxxxxxxxxxxxxxx'], snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', hatVol: 0.1,
+      clank: 'x...............', boss: true
+    };
 
     function schedule() {
       if (!A.ac || A.mode === 'off') return;
       var ac = A.ac, ahead = ac.currentTime + 0.25;
       /* Lautstärke zwischen ruhig und Metal überblenden */
       A.intensity += (A.target - A.intensity) * 0.04;
-      if (A.mode === 'level') { A.metal.gain.value = A.intensity; A.amb.gain.value = 0.85 - A.intensity * 0.55; }
+      if (A.song === 'boss' && A.mode === 'level') { A.target = 1; A.intensity = 1; }
+      if (A.mode === 'level') { A.metal.gain.value = A.intensity; A.amb.gain.value = A.song === 'boss' ? 0 : 0.85 - A.intensity * 0.55; }
       else { A.metal.gain.value = 1; A.amb.gain.value = 0; }
       if (A.next < ac.currentTime - 0.3) A.next = ac.currentTime + 0.05;
       while (A.next < ahead) {
@@ -186,7 +208,7 @@
           /* Amboss-Schlag (Streb): metallisches Klonk im Metal */
           if (SG.clank && SG.clank[s] === 'x') { noiseAt(t, 'bandpass', 2600, 2200, 0.22, 0.18, A.metal, 9); var oc = ac.createOscillator(), gc = ac.createGain(); oc.type = 'square'; oc.frequency.value = 1240; env(gc, t, 0.05, 0.001, 0.16); oc.connect(gc); gc.connect(A.metal); oc.start(t); oc.stop(t + 0.2); }
           /* Ruhige Ebene (läuft immer): Zupfgitarre, Fläche, Brummen + Hintergrund der Sohle */
-          if (A.mode === 'level') {
+          if (A.mode === 'level' && !SG.boss) {
             var ch = SG.calm[A.bar % SG.calm.length], ae = SG.arpEvery;
             if (s % ae === 0) { var ti = SG.arp[(s / ae) % SG.arp.length], fq = ti === 3 ? ch[0] * 2 : ch[ti]; pluck(t, fq, s === 0 ? SG.pluckVol[0] : SG.pluckVol[1]); }
             if (s === 0) {
@@ -206,6 +228,11 @@
               if (s === 4 && A.bar % 4 === 2) noiseAt(t, 'highpass', 3500, 1800, 0.05, 0.9, A.amb, 0.6);
               /* fernes Kettenklirren */
               if (s === 12 && A.bar % 3 === 0) for (var kc = 0; kc < 3; kc++) noiseAt(t + kc * 0.05, 'bandpass', 4200 - kc * 300, 3800, 0.025, 0.05, A.amb, 12);
+            } else if (SG.amb === 'water') {
+              /* Tropfen ins Wasser (mit Echo), leises Plätschern, fernes Pumpen-Wummern */
+              if (Math.random() < 0.08) { var o3 = ac.createOscillator(), g3 = ac.createGain(), f3 = 900 + Math.random() * 1300; o3.type = 'sine'; o3.frequency.setValueAtTime(f3 * 0.6, t); o3.frequency.exponentialRampToValueAtTime(f3, t + 0.05); env(g3, t, 0.06, 0.002, 0.08); o3.connect(g3); g3.connect(A.amb); g3.connect(A.echo); o3.start(t); o3.stop(t + 0.1); }
+              if (s === 10 && A.bar % 2 === 0) noiseAt(t, 'bandpass', 700, 400, 0.04, 0.5, A.amb, 2);
+              if ((s === 0 || s === 2) && A.bar % 2 === 1) { var op2 = ac.createOscillator(), gp2 = ac.createGain(); op2.type = 'sine'; op2.frequency.setValueAtTime(55, t); op2.frequency.exponentialRampToValueAtTime(38, t + 0.3); env(gp2, t, 0.13, 0.01, 0.35); op2.connect(gp2); gp2.connect(A.amb); op2.start(t); op2.stop(t + 0.4); }
             }
           }
           A.next += SG.step;
@@ -263,8 +290,27 @@
       /* Aufseher dreht die Minigun hoch: Heulen, das immer höher wird (Warnung!) */
       foeSpin: function (pan, vol, dur) { tone('sawtooth', 70, 420, dur, 0.16 * vol, 0, pan); tone('square', 140, 840, dur, 0.06 * vol, 0, pan); },
       update: function () { if (get()) schedule(); },
-      music: function (mode, song) { var a = get(); A.mode = mode; A.step = 0; A.bar = 0; if (mode === 'level') A.song = song || 0; A.intensity = mode === 'level' ? 0 : 1; if (a) A.next = a.ac.currentTime + 0.08; },
-      setIntensity: function (v) { A.target = v; },
+      music: function (mode, song) {
+        var a = get();
+        if (mode === 'boss') { mode = 'level'; song = 'boss'; }
+        A.mode = mode; A.step = 0; A.bar = 0; if (mode === 'level') A.song = song || 0;
+        A.intensity = mode === 'level' && song !== 'boss' ? 0 : 1; A.target = A.intensity; if (a) A.next = a.ac.currentTime + 0.08;
+      },
+      setIntensity: function (v) { if (A.song !== 'boss') A.target = v; },
+      /* 2. Sohle: Wasser, Strom, Pumpen, Kröte */
+      pump: function () { tone('square', 120, 90, 0.15, 0.25); noise(0.2, 'lowpass', 900, 200, 0.3); for (var i = 0; i < 6; i++) tone('sine', 60, 42, 0.22, 0.3, 0.3 + i * 0.32); noise(1.6, 'lowpass', 400, 200, 0.18, 0.3); },
+      powerDown: function () { tone('sawtooth', 220, 40, 0.9, 0.16); noise(0.08, 'highpass', 4000, 3000, 0.25); tone('square', 110, 110, 0.06, 0.15, 0.05); },
+      gurgle: function () { for (var i = 0; i < 5; i++) tone('sine', 140 + Math.random() * 120, 60, 0.12, 0.12, i * 0.09 + Math.random() * 0.04); noise(0.6, 'lowpass', 500, 150, 0.12); },
+      splash: function (pan, vol) { noise(0.22, 'bandpass', 1200, 500, 0.22 * (vol || 1), 0, pan || 0, 1.2); tone('sine', 500, 220, 0.08, 0.06 * (vol || 1), 0.02, pan || 0); },
+      zap: function () { tone('sawtooth', 1600, 400, 0.12, 0.1); noise(0.12, 'highpass', 3000, 2000, 0.25); tone('square', 60, 60, 0.12, 0.08); },
+      crackle: function (pan, vol) { for (var i = 0; i < 3; i++) noise(0.025, 'highpass', 5000, 3500, 0.12 * vol, i * 0.04 + Math.random() * 0.03, pan); },
+      thud: function (pan, vol) { tone('sine', 110, 40, 0.18, 0.4 * vol, 0, pan); noise(0.12, 'lowpass', 400, 120, 0.3 * vol, 0, pan); },
+      tongue: function (pan, vol) { tone('sine', 300, 900, 0.14, 0.16 * vol, 0, pan); noise(0.1, 'bandpass', 2000, 900, 0.1 * vol, 0, pan, 3); },
+      slurp: function (pan, vol) { tone('sine', 900, 250, 0.22, 0.16 * vol, 0, pan); noise(0.18, 'bandpass', 1400, 500, 0.1 * vol, 0.05, pan, 2); },
+      croak: function (pan, vol, ph) { var f = 95 + (ph || 0) * 25; for (var i = 0; i < 2; i++) { tone('sawtooth', f, f * 0.8, 0.22, 0.2 * vol, i * 0.26, pan); tone('square', f * 1.5, f * 1.2, 0.22, 0.07 * vol, i * 0.26, pan); } },
+      hopUp: function (pan, vol) { tone('sine', 90, 220, 0.2, 0.25 * vol, 0, pan); noise(0.1, 'lowpass', 600, 200, 0.2 * vol, 0, pan); },
+      gate: function () { noise(0.5, 'bandpass', 900, 300, 0.4, 0, 0, 3); tone('square', 70, 50, 0.5, 0.2); tone('sine', 55, 35, 0.6, 0.5, 0.35); noise(0.3, 'lowpass', 600, 100, 0.5, 0.35); },
+      rocket: function () { noise(0.6, 'bandpass', 500, 2400, 0.45, 0, 0, 1.2); tone('sine', 140, 60, 0.3, 0.4); },
       stop: function () { A.mode = 'off'; if (MOT.ac) { [MOT.bo1, MOT.bo2, MOT.hs, MOT.lfo, MOT.thump].forEach(function (n) { try { n.stop(); } catch (e) {} }); } MOT.kind = null; MOT.ac = null; if (A.ac) { try { A.master.gain.setTargetAtTime(0, A.ac.currentTime, 0.05); } catch (e) {} A.ac = null; } },
       /* Effekte */
       fist: function () { tone('sine', 140, 50, 0.12, 0.25); noise(0.06, 'lowpass', 500, 200, 0.25); },
@@ -291,7 +337,7 @@
         });
       },
       secret: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone('triangle', f, f, 0.16, 0.13, i * 0.08); }); },
-      buzz: function (kind, pan, vol) { var f = { wespe: 230, wach: 190, flinte: 160, feuer: 140, kami: 300, milbe: 520, hornisse: 120, aufseher: 90 }[kind] || 200; tone('sawtooth', f, f * 1.25, 0.18, 0.12 * vol, 0, pan); tone('sawtooth', f * 1.25, f, 0.2, 0.1 * vol, 0.16, pan); },
+      buzz: function (kind, pan, vol) { var f = { wespe: 230, wach: 190, flinte: 160, feuer: 140, kami: 300, milbe: 520, hornisse: 120, aufseher: 90, spinne: 600, frosch: 260, gelbrand: 160, kroete: 80 }[kind] || 200; tone('sawtooth', f, f * 1.25, 0.18, 0.12 * vol, 0, pan); tone('sawtooth', f * 1.25, f, 0.2, 0.1 * vol, 0.16, pan); },
       enemyShot: function (kind, pan, vol) { if (kind === 'aufseher') { noise(0.06, 'highpass', 1500, 500, 0.3 * vol, 0, pan); tone('square', 130, 50, 0.06, 0.14 * vol, 0, pan); return; } if (kind === 'flinte') { noise(0.3, 'lowpass', 3000, 400, 0.45 * vol, 0, pan); } else { noise(0.08, 'highpass', 1800, 600, 0.35 * vol, 0, pan); tone('square', 220, 70, 0.08, 0.16 * vol, 0, pan); } },
       fireball: function (pan, vol) { noise(0.35, 'bandpass', 600, 1800, 0.3 * vol, 0, pan, 2); },
       pain: function (pan, vol) { tone('square', 700, 320, 0.1, 0.12 * vol, 0, pan); },

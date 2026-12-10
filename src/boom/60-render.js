@@ -29,7 +29,9 @@
           var z = L.zone[i], m = z.flicker ? flick : z.alarm ? alarm : 1, b = z.light * m, lp = L.lampL[i];
           var x = i % MW, y = (i - x) / MW, add = 0;
           if (fl) { var d = Math.hypot(x + 0.5 - P.x, y + 0.5 - P.y); if (d < 6) add = fl * (1 - d / 6); }
-          L.cellR[i] = b * z.tint[0] + lp * 1.1 + add; L.cellG[i] = b * z.tint[1] + lp * 0.92 + add * 0.85; L.cellB[i] = b * z.tint[2] + lp * 0.65 + add * 0.5;
+          /* Strom im Wasser: bläuliches Flackern */
+          var el = L.elecOn && L.water[i] === 3 ? (Math.sin(t * 40 + x * 3.1) > 0.2 ? 0.35 : 0.12) : 0;
+          L.cellR[i] = b * z.tint[0] + lp * 1.1 + add + el * 0.3; L.cellG[i] = b * z.tint[1] + lp * 0.92 + add * 0.85 + el * 0.75; L.cellB[i] = b * z.tint[2] + lp * 0.65 + add * 0.5 + el;
         }
         var VW = MW + 1;
         for (var vy = 0; vy <= MH; vy++) for (var vx = 0; vx <= MW; vx++) {
@@ -90,6 +92,14 @@
               if (bt === 1) bu = bu - bo; else if (bt === 2) bu = bu + bo; else if (bt === 3) bv = bv - bo; else bv = bv + bo;
               bu -= Math.floor(bu); bv -= Math.floor(bv);
               c = bt <= 2 ? tex[((bv * 64) | 0) + ((bu * 64) | 0) * 64] : tex[((bv * 64) | 0) * 64 + ((bu * 64) | 0)];
+            } else if (isF && L.water[i]) {
+              /* Wasser: Wellen verschieben die Textur, tiefes Wasser ist dunkel (beim Abpumpen gemischt), unter Strom blitzt es */
+              var wt = L.water[i], wtex = TX.flats.wasser;
+              if (wt === 2) { var lk = L.lowK ? L.lowK[L.wgrp[i]] : 0; wtex = lk && (((x * 7 + y * 13) & 15) / 16) < lk ? TX.flats.wasser : TX.flats.tief; }
+              var wu = fx - ix + Math.sin(fy * 5 + st.t * 1.8) * 0.07, wv = fy - iy + Math.sin(fx * 4 + st.t * 1.3) * 0.07;
+              wu -= Math.floor(wu); wv -= Math.floor(wv);
+              c = wtex[((wv * 64) | 0) * 64 + ((wu * 64) | 0)];
+              if (wt === 3 && L.elecOn && Math.random() < 0.008) c = 0xfffff0c0;
             } else c = tex[(((fy - iy) * 64) | 0) * 64 + (((fx - ix) * 64) | 0)];
             var ffx = fx - ix, ffy = fy - iy, v0 = iy * VW + ix, a = (1 - ffx) * (1 - ffy), b = ffx * (1 - ffy), cc = (1 - ffx) * ffy, d = ffx * ffy;
             var lr = vR[v0] * a + vR[v0 + 1] * b + vR[v0 + VW] * cc + vR[v0 + VW + 1] * d;
@@ -192,10 +202,31 @@
           else if (o.k === 'n') pushSpr(s, o.x, o.y, 0, 0.56, false);
           else if (o.k === 'o') pushSpr(s, o.x, o.y, 0, 0.6, false, o.boom > 0);
           else if (o.k === 'l') pushSpr(s, o.x, o.y, 0.5, 0.5, true);
+          else if (o.k === 'x') { if (L.elecOn) pushSpr(SP.kabel[Math.floor(t * 14) % 2], o.x, o.y, 0, 0.32, true); else pushSpr(SP.kabelAus, o.x, o.y, 0, 0.32, false); }
         });
-        L.items.forEach(function (it) { var s = SP[ITEMS[it.k].spr]; pushSpr(s, it.x, it.y, 0, 0.5, it.k === 'y' || it.k === 'z', false); });
+        L.items.forEach(function (it) {
+          var s = SP[ITEMS[it.k].spr]; pushSpr(s, it.x, it.y, 0, 0.5, it.k === 'y' || it.k === 'z' || it.k === 'w', false);
+          /* Käfig über der Currywurst (fällt von oben herunter), etwas näher zu dir als die Wurst */
+          if (it.cage) { var dx = P.x - it.x, dy = P.y - it.y, dd = Math.hypot(dx, dy) || 1; pushSpr(SP.kaefig, it.x + dx / dd * 0.06, it.y + dy / dd * 0.06, (it.cageZ || 0) * 0.9, 0.62, false); }
+        });
         L.foes.forEach(function (f) {
           var S = SP[f.key], img2, h = f.key === 'milbe' ? 0.36 : f.key === 'aufseher' ? 1.1 : f.key === 'hornisse' ? 0.76 : 0.66, z = f.key === 'milbe' ? 0 : f.z - 0.1, full = false;
+          if (f.key === 'spinne' || f.key === 'frosch' || f.key === 'gelbrand') { h = f.key === 'spinne' ? 0.5 : f.key === 'frosch' ? 0.42 : 0.4; z = f.z; }
+          if (f.d.boss) {
+            /* Riesenkröte: Farbe je nach Wut, Sprung, Kehlsack, Zunge */
+            var KS = SP.kroete.ph[f.ph || 0], kimg;
+            if (f.dead) { kimg = SP.kroete.die[2]; }
+            else if (f.state === 'dying') kimg = SP.kroete.die[Math.min(1, Math.floor(f.dieT / 0.2))];
+            else if (f.bp === 'hop') kimg = KS.jump;
+            else if (f.bp === 'inflate') kimg = KS.sac[Math.min(2, Math.floor(f.bpT / f.bpDur * 3))];
+            else if (f.bp === 'tongue') kimg = KS.atk;
+            else kimg = KS.fly[Math.floor(t * 1.6) % 2];
+            pushSpr(kimg, f.x, f.y, f.dead ? 0 : f.z, 1.0, false, f.flashT > 0);
+            return;
+          }
+          if (f.hang && !f.dead && f.state !== 'dying') { var top = f.z + h * 0.6; if (top < 1) pushSpr(SP.faden, f.x, f.y, top, 1.02 - top, false); }
+          if (f.key === 'gelbrand' && f.sub !== false && !f.dead && f.state !== 'dying') { pushSpr(S.sub[Math.floor(t * 3 + f.phase) % 2], f.x, f.y, 0, 0.4, false, f.flashT > 0); return; }
+          if (f.key === 'frosch' && !f.dead && f.state !== 'dying' && !(f.atkT > 0)) { pushSpr(S.fly[(f.hopZ || 0) > 0.05 ? 1 : 0], f.x, f.y, z, h, false, f.flashT > 0 || f.painT > 0); return; }
           if (f.dead) { img2 = S.die[2]; z = 0; h = 0.55; }
           else if (f.state === 'dying') { img2 = S.die[Math.min(1, Math.floor(f.dieT / 0.2))]; }
           else if (f.gunPh === 'fire') { img2 = Math.floor(t * 24) % 2 ? S.atk : S.fire; full = true; }
@@ -205,12 +236,23 @@
           pushSpr(img2, f.x, f.y, z, h, full, f.flashT > 0 || f.painT > 0);
         });
         L.balls.forEach(function (b) { pushSpr(SP.ball[Math.floor(b.t * 12) % 2], b.x, b.y, b.z - 0.14, 0.28, true); });
+        L.rockets.forEach(function (r) { pushSpr(SP.rakete[Math.floor(r.t * 20) % 2], r.x, r.y, r.z - 0.09, 0.18, true); });
+        /* Zunge: Kette rosa Kugeln vom Maul bis zur Spitze */
+        L.tongues.forEach(function (tg) {
+          var f = tg.src, ca = Math.cos(tg.a), sa = Math.sin(tg.a), endZ = 0.42;
+          for (var s0 = 0.3; s0 <= tg.len; s0 += 0.15) {
+            var k = s0 / Math.max(tg.max, 0.5), zz = tg.z + (endZ - tg.z) * Math.min(1, k), ww = tg.w * (s0 + 0.15 > tg.len ? 1.5 : 1);
+            pushSpr(SP.zunge, f.x + ca * s0, f.y + sa * s0, zz - ww / 2, ww, false);
+          }
+        });
         L.fx.forEach(function (e) {
           var k = e.t / e.life;
           if (e.kind === 'puff') pushSpr(SP.puff[Math.min(2, Math.floor(k * 3))], e.x, e.y, e.z - 0.06, 0.12, false);
           else if (e.kind === 'spritz') pushSpr(SP.spritz[Math.min(2, Math.floor(k * 3))], e.x, e.y, e.z - 0.08, 0.16, true);
           else if (e.kind === 'boom') pushSpr(SP.fassBoom[Math.min(2, Math.floor(k * 3))], e.x, e.y, 0, 1.2, true);
           else if (e.kind === 'boomS') pushSpr(SP.fassBoom[Math.min(2, Math.floor(k * 3))], e.x, e.y, e.z - 0.15, 0.45, true);
+          else if (e.kind === 'splash') pushSpr(SP.splash[Math.min(2, Math.floor(k * 3))], e.x, e.y, e.z, 0.2, false);
+          else if (e.kind === 'funke') pushSpr(SP.funke[Math.floor(e.t * 30) % 2], e.x, e.y, e.z, 0.16, true);
         });
       }
       function renderSprites(dirX, dirY, plX, plY, hor) {

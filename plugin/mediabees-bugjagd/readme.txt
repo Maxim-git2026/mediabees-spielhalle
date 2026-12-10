@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.35.2
+Stable tag: 2.36.0
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,14 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.36.0 – 10.12.2026 =
+* BOOM 2026: Neue Sohle! Die 2. Sohle ist abgesoffen und länger als die bisherigen. Knietiefes Wasser kann man durchwaten, tiefes nicht. Pumpen senken das Wasser, und ein Sicherungskasten nimmt den Strom aus dem Wasser.
+* BOOM 2026: Neue Gegner: Spinnen (lassen sich von der Decke fallen), Frösche mit langer Zunge und Gelbrandkäfer im Wasser.
+* BOOM 2026: Geheimer Zwischenboss: die Riesenkröte. Mit Bossleiste, eigener Metal-Musik und einer Currywurst als Belohnung.
+* BOOM 2026: Neue Waffe Wabenwerfer (Taste 5). Die Explosion trifft auch dich! Munition gibt es nach dem Bosskampf.
+* BOOM 2026: Neue Sohlen-Akte im Haupt- und Pausenmenü: was für ein Ort, was passiert ist und was das Ziel ist.
+* BOOM 2026: Die Sicht dreht sich nicht mehr von allein weg (Maus-Sprünge im Browser werden herausgefiltert).
 
 = 2.35.2 – 10.12.2026 =
 * BOOM 2026: Jede Sohle hat jetzt ihre eigene Musik. Die 3. Sohle (Streb) klingt nach Maschinenhalle: ratterndes Förderband, zischende Hydraulik, ein Amboss-Schlag im Takt, ein schnellerer Riff mit Doppelbass im Kampf und eine düstere, pulsierende ruhige Ebene.
