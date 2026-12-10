@@ -2,7 +2,7 @@
 
 WordPress-Plugin „MediaBees Spielhalle“ (früher „MediaBees Arcade (404)“, Ordner und IDs unverändert) für mediabees.de (WordPress + Elementor Pro).
 Es ersetzt die 404-Seite durch eine kleine Spielhalle mit Top-10-Ranglisten wie am Automaten
-und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.36.2**.
+und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.36.3**.
 
 ## So sind die Notizen aufgeteilt (bitte einhalten)
 Diese Datei wird in **jedem** Chat geladen und soll deshalb kurz bleiben. Details stehen in eigenen Dateien:
