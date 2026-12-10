@@ -116,11 +116,18 @@
         }
       }
       /* Ausrüstung, die man in die nächste Sohle mitnimmt (Grubenmarken und Berserker nicht) */
-      function kitOf(p) { return { has: p.has.slice(), sta: p.ammo.sta, pol: p.ammo.pol, hp: Math.max(1, Math.round(p.hp)), ar: Math.round(p.ar), lamp: p.lamp }; }
+      function kitOf(p) { return { has: p.has.slice(), sta: p.ammo.sta, pol: p.ammo.pol, hp: Math.max(1, Math.round(p.hp)), ar: Math.round(p.ar), lamp: p.lamp, wp: p.want }; }
       function applyKit(k) {
         if (!k) return;
         P.has = k.has.slice(); P.ammo.sta = k.sta; P.ammo.pol = k.pol; P.hp = k.hp; P.ar = k.ar; P.lamp = !!k.lamp;
-        var best = P.has[1] ? 1 : 0; P.wp = P.want = best;
+        /* die Waffe, die man zuletzt in der Hand hatte, bleibt in der Hand */
+        var w = k.wp >= 0 && P.has[k.wp] ? k.wp : P.has[1] ? 1 : 0; P.wp = P.want = w;
+      }
+      /* Grundausstattung einer Sohle (wie bei Serious Sam): Waffen der früheren Sohlen hat man hier mindestens, Munition mindestens so viel */
+      function applyMinKit(m) {
+        if (!m) return;
+        m.has.forEach(function (h, i) { if (h) P.has[i] = true; });
+        P.ammo.sta = Math.max(P.ammo.sta, m.sta || 0); P.ammo.pol = Math.max(P.ammo.pol, m.pol || 0);
       }
       function newPlayer(x, y) {
         return { x: x, y: y, a: -PI / 2, pitch: 0, hp: 100, ar: 0, ammo: { sta: 50, pol: 0 }, has: [true, true, false, false, false], wp: 1, want: 1, lower: 0, spin: 0, spinA: 0,

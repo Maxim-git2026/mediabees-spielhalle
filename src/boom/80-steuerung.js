@@ -33,6 +33,7 @@
         if (st.ranked === undefined) st.ranked = true;
         loadLevel(n);
         applyKit(kit);
+        applyMinKit(LEVELS[n].minKit);
         /* ab der 3. Sohle hat man die Helmlampe sowieso */
         if (n > 0) P.lamp = true;
         ctx.setScore(Math.round((st.score || 0) * DIFFS[diff].mult));
@@ -261,6 +262,7 @@
           if (arg === 'restart' && lastStart) {
             /* 4. Sohle neu = wie ein neues Spiel (Rangliste); spätere Sohle = Übung ohne Rangliste */
             st.diff = lastStart.diff; st.score = 0; st.ranked = lastStart.lvl === 0; st.runTime = st.runKills = st.runKillsT = st.runSec = st.runSecT = 0;
+            /* Neustart nach dem Tod = Stand vom Anfang der Sohle (Wunsch des Nutzers: gefundene Waffen NICHT behalten) */
             beginLevel(lastStart.diff, lastStart.lvl, lastStart.kit);
           } else au.music('title');
           raf = requestAnimationFrame(frame);

@@ -179,6 +179,8 @@
      Förderbänder > < v ^ (ziehen mit), 7 Hornisse, 8 Aufseher, 9 Aufseher erst ab Steiger, e gelbe Grubenmarke, b Brummer, m Abbauhammer */
   var LEVEL2 = {
     name: '3. Sohle: Streb', par: 300, keys: ['yellow'],
+    /* Grundausstattung: Faust, Stachler und Pollenflinte (die Flinten-Wespen gab es ja schon auf der 4. Sohle) */
+    minKit: { has: [true, true, true, false, false], sta: 50, pol: 10 },
     start: 'Auf zum Bremsberg! Der Weg führt durch den Leitstand, und der ist gelb verriegelt.',
     exit: 'Der Wagen am Bremsberg zieht an …',
     map: [
@@ -1394,11 +1396,18 @@
         }
       }
       /* Ausrüstung, die man in die nächste Sohle mitnimmt (Grubenmarken und Berserker nicht) */
-      function kitOf(p) { return { has: p.has.slice(), sta: p.ammo.sta, pol: p.ammo.pol, hp: Math.max(1, Math.round(p.hp)), ar: Math.round(p.ar), lamp: p.lamp }; }
+      function kitOf(p) { return { has: p.has.slice(), sta: p.ammo.sta, pol: p.ammo.pol, hp: Math.max(1, Math.round(p.hp)), ar: Math.round(p.ar), lamp: p.lamp, wp: p.want }; }
       function applyKit(k) {
         if (!k) return;
         P.has = k.has.slice(); P.ammo.sta = k.sta; P.ammo.pol = k.pol; P.hp = k.hp; P.ar = k.ar; P.lamp = !!k.lamp;
-        var best = P.has[1] ? 1 : 0; P.wp = P.want = best;
+        /* die Waffe, die man zuletzt in der Hand hatte, bleibt in der Hand */
+        var w = k.wp >= 0 && P.has[k.wp] ? k.wp : P.has[1] ? 1 : 0; P.wp = P.want = w;
+      }
+      /* Grundausstattung einer Sohle (wie bei Serious Sam): Waffen der früheren Sohlen hat man hier mindestens, Munition mindestens so viel */
+      function applyMinKit(m) {
+        if (!m) return;
+        m.has.forEach(function (h, i) { if (h) P.has[i] = true; });
+        P.ammo.sta = Math.max(P.ammo.sta, m.sta || 0); P.ammo.pol = Math.max(P.ammo.pol, m.pol || 0);
       }
       function newPlayer(x, y) {
         return { x: x, y: y, a: -PI / 2, pitch: 0, hp: 100, ar: 0, ammo: { sta: 50, pol: 0 }, has: [true, true, false, false, false], wp: 1, want: 1, lower: 0, spin: 0, spinA: 0,
@@ -2201,7 +2210,7 @@
 
       /* ---------------------------------------------------------------- Sprites */
       var drawList = [];
-      function pushSpr(img2, x, y, z, h, full, flash) { drawList.push({ img: img2, x: x, y: y, z: z, h: h, full: full, flash: flash, d: 0 }); }
+      function pushSpr(img2, x, y, z, h, full, flash) { if (!img2) return; drawList.push({ img: img2, x: x, y: y, z: z, h: h, full: full, flash: flash, d: 0 }); }
       function collectSprites() {
         drawList.length = 0;
         var t = st.t;
@@ -2982,6 +2991,7 @@
         if (st.ranked === undefined) st.ranked = true;
         loadLevel(n);
         applyKit(kit);
+        applyMinKit(LEVELS[n].minKit);
         /* ab der 3. Sohle hat man die Helmlampe sowieso */
         if (n > 0) P.lamp = true;
         ctx.setScore(Math.round((st.score || 0) * DIFFS[diff].mult));
@@ -3210,6 +3220,7 @@
           if (arg === 'restart' && lastStart) {
             /* 4. Sohle neu = wie ein neues Spiel (Rangliste); spätere Sohle = Übung ohne Rangliste */
             st.diff = lastStart.diff; st.score = 0; st.ranked = lastStart.lvl === 0; st.runTime = st.runKills = st.runKillsT = st.runSec = st.runSecT = 0;
+            /* Neustart nach dem Tod = Stand vom Anfang der Sohle (Wunsch des Nutzers: gefundene Waffen NICHT behalten) */
             beginLevel(lastStart.diff, lastStart.lvl, lastStart.kit);
           } else au.music('title');
           raf = requestAnimationFrame(frame);

@@ -179,6 +179,8 @@
      Förderbänder > < v ^ (ziehen mit), 7 Hornisse, 8 Aufseher, 9 Aufseher erst ab Steiger, e gelbe Grubenmarke, b Brummer, m Abbauhammer */
   var LEVEL2 = {
     name: '3. Sohle: Streb', par: 300, keys: ['yellow'],
+    /* Grundausstattung: Faust, Stachler und Pollenflinte (die Flinten-Wespen gab es ja schon auf der 4. Sohle) */
+    minKit: { has: [true, true, true, false, false], sta: 50, pol: 10 },
     start: 'Auf zum Bremsberg! Der Weg führt durch den Leitstand, und der ist gelb verriegelt.',
     exit: 'Der Wagen am Bremsberg zieht an …',
     map: [

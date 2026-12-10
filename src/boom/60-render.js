@@ -181,7 +181,7 @@
 
       /* ---------------------------------------------------------------- Sprites */
       var drawList = [];
-      function pushSpr(img2, x, y, z, h, full, flash) { drawList.push({ img: img2, x: x, y: y, z: z, h: h, full: full, flash: flash, d: 0 }); }
+      function pushSpr(img2, x, y, z, h, full, flash) { if (!img2) return; drawList.push({ img: img2, x: x, y: y, z: z, h: h, full: full, flash: flash, d: 0 }); }
       function collectSprites() {
         drawList.length = 0;
         var t = st.t;
