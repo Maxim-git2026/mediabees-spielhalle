@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.37.0
+Stable tag: 2.37.1
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,10 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.37.1 – 10.12.2026 =
+* Beetflug: Es geht schneller los. Schon nach 10 Sekunden kommen die erste Wespe und Opas Rasenmäher, das Gewitter kommt entsprechend früher.
+* Beetflug: Im Bienenstock darf man nur noch kurz verschnaufen. Ein Ring zeigt, wie lange noch. Wer länger als 3 Sekunden drin bleibt, wird von den Wächterinnen rausgeschmissen und darf 3 Sekunden nicht wieder rein.
 
 = 2.37.0 – 10.12.2026 =
 * Neues Spiel: Beetflug. Als Biene im Schrebergarten Pollen und Blüten sammeln und zum Bienenstock bringen. Erst im Stock zählen die Punkte, volle Ladung zählt doppelt. Wespen, Opas Rasenmäher, Spinnennetze und ein Gewitter machen es schwer. Steuerung mit Maus, Pfeiltasten/WASD oder Finger auf dem Handy.

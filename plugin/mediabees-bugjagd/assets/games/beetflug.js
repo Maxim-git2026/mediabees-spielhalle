@@ -6,8 +6,11 @@
   var LIVES = 3, CAP = 12;
   var BEE_SPEED = 300, BEE_R = 17, WASP_R = 14;
   /* Ablauf in Sekunden: Sonntagmorgen, Grillnachmittag, Gewitter, dann Zugaben alle STEP Sekunden */
-  var T_GRILL = 25, STEP = 20, T_STORM = 85, T_EXTRA = 145;
+  var T_GRILL = 10, STEP = 20, T_STORM = 70, T_EXTRA = 130;
   var CHAIN_GAP = 1.6;
+  /* Im Stock darf man nur kurz bleiben, dann schmeißen die Wächterinnen einen raus */
+  var HIVE_MAX = 3, HIVE_BAN = 3;
+  var SAY_KICK = ['Raus an die Arbeit!', 'Hier wird nicht gefaulenzt!', 'Der Stock ist kein Wartezimmer!', 'Feierabend gibt’s erst nach Schichtende!'];
   var FLOWER_COLORS = ['#FF7EB6', '#B98CFF', '#FFFFFF', '#FF9F5A', '#7EC8FF'];
   var ITEMS = {
     pollen: { val: 10, fill: 1, r: 13 },
@@ -215,6 +218,11 @@
           g.strokeStyle = '#FDC506'; g.lineCap = 'round'; g.beginPath(); g.arc(23, 23, 18, -Math.PI / 2, Math.PI * 0.8); g.stroke(); g.lineCap = 'butt';
           g.translate(24, 24); g.scale(0.42, 0.42); art.bee(g, 0.5);
         }, text: 'Ring = Honigmagen. Erst im Stock zählt er, volle Ladung doppelt', val: '×2' },
+        { draw: function (g) {
+          g.lineWidth = 3; g.setLineDash([5, 4]); g.strokeStyle = 'rgba(253,197,6,0.8)'; g.beginPath(); g.arc(23, 23, 16, 0, TAU); g.stroke(); g.setLineDash([]);
+          g.lineWidth = 4; g.lineCap = 'round'; g.strokeStyle = '#FF5A4A'; g.beginPath(); g.arc(23, 23, 20, -Math.PI / 2, Math.PI * 0.4); g.stroke(); g.lineCap = 'butt';
+          art.rrect(g, 15, 15, 16, 15, 3); g.fillStyle = '#F2B233'; g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1.5; g.stroke();
+        }, text: 'Im Stock nur kurz verschnaufen, sonst schmeißen dich die Wächterinnen raus', val: 'max. ' + HIVE_MAX + ' s', minus: true },
         { draw: function (g) { drawGelee(g, 23, 25, 13, 0); }, text: 'Gelée Royale: Turbo', val: '5 s' },
         { draw: function (g) { g.font = '900 17px Poppins, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#FDC506'; g.fillText('×3', 23, 29); }, text: 'Schnell hintereinander sammeln = Kette', val: '×2–5' },
         { draw: function (g) { g.translate(25, 24); g.scale(0.5, 0.5); art.wasp(g, 0.3); }, text: 'Wespe oder Rasenmäher: Magen leer', val: '−1 ♥', minus: true },
@@ -318,7 +326,7 @@
           mow: { state: 'idle', t: 2, dir: 1, x: 0, speed: 0, trail: 0, beep: 0 },
           rain: { on: false, t: 0, next: 99, amt: 0, bolt: 0, boltT: 2 },
           nextPracht: 9, nextGelee: 16, nextHeart: 60, respawn: 0, waspCool: 0, smoke: 0,
-          loads: 0, full: 0, best: 0, lost: 0, fullSaid: -9, hiveBump: 0
+          loads: 0, full: 0, best: 0, lost: 0, fullSaid: -9, hiveBump: 0, hiveT: 0, hiveWarn: false, ban: 0
         };
         for (var i = 0; i < 7; i++) spawnItem(i % 3 === 0 ? 'bluete' : 'pollen');
       }
@@ -632,7 +640,7 @@
         var b = st.bee, hv = L.hive, fr = st.mag.fill / CAP;
         st.waspCool -= dt;
         if (st.wasps.length < waspsFor(st.lvl) && st.waspCool <= 0) { spawnWasp(); st.waspCool = 2.5; }
-        var beeSafe = dist(b.x, b.y, hv.x, hv.y) < hv.r;
+        var beeSafe = st.ban <= 0 && dist(b.x, b.y, hv.x, hv.y) < hv.r;
         st.wasps.forEach(function (w, wi) {
           var d = dist(w.x, w.y, b.x, b.y);
           w.cool -= dt; w.alert = Math.max(0, w.alert - dt);
@@ -727,6 +735,51 @@
         } else st.drops.length = 0;
       }
 
+      /* Wer im Stock rumhängt, fliegt nach HIVE_MAX Sekunden raus und darf HIVE_BAN Sekunden nicht rein */
+      function updHive(dt) {
+        var b = st.bee, hv = L.hive, dx = b.x - hv.x, dy = b.y - hv.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (st.ban > 0) {
+          st.ban -= dt;
+          var wall = hv.r + BEE_R;
+          if (d < wall) {
+            if (d < 0.01) { dx = 0; dy = -1; d = 1; }
+            b.x = hv.x + dx / d * wall; b.y = hv.y + dy / d * wall;
+            var vn = (b.vx * dx + b.vy * dy) / d;
+            if (vn < 0) { b.vx -= vn * dx / d; b.vy -= vn * dy / d; }
+          }
+          if (st.ban <= 0) { ctx.say('Der Stock ist wieder offen.'); ctx.tone(523, 784, 0.12, 'triangle', 0.04); }
+          return;
+        }
+        if (d < hv.r) {
+          st.hiveT += dt;
+          if (!st.hiveWarn && st.hiveT > HIVE_MAX - 1.5) {
+            st.hiveWarn = true;
+            ctx.say('Die Wächterinnen gucken schon böse …');
+            ctx.tone(440, 330, 0.15, 'square', 0.03);
+          }
+          if (st.hiveT >= HIVE_MAX) kickOut(dx, dy, d);
+        } else {
+          st.hiveT = Math.max(0, st.hiveT - dt * 1.5);
+          if (st.hiveT <= 0) st.hiveWarn = false;
+        }
+      }
+      function kickOut(dx, dy, d) {
+        var b = st.bee, hv = L.hive;
+        if (d < 8) { dx = 0; dy = -1; d = 1; }
+        var nx = dx / d, ny = dy / d, wall = hv.r + BEE_R;
+        b.x = hv.x + nx * wall; b.y = hv.y + ny * wall;
+        b.vx = nx * 700; b.vy = ny * 700;
+        st.ban = HIVE_BAN; st.hiveT = 0; st.hiveWarn = false; st.hiveBump = 1;
+        st.chain = 0;
+        ptr.active = false;
+        ctx.fx.text(sx(hv.x), sy(hv.y) - 70 * k, pick(SAY_KICK), '#FF9F1C', 24);
+        ctx.fx.shake(0.25, 6);
+        ctx.fx.ring(sx(hv.x), sy(hv.y), '#FF9F1C', hv.r * 1.4 * k, 5, 450);
+        ctx.say('Rausgeflogen! ' + HIVE_BAN + ' Sekunden Stock-Verbot.');
+        burst(b.x, b.y, ['#FDC506', '#FFFFFF', '#FF9F1C'], 14, 220);
+        ctx.tone(330, 110, 0.3, 'square', 0.05);
+      }
+
       function update(dt) {
         st.t += dt * 1000;
         st.parts = st.parts.filter(function (p) {
@@ -749,7 +802,8 @@
         updMower(dt);
         updRain(dt);
         var hv = L.hive;
-        if (st.mag.pts > 0 && dist(st.bee.x, st.bee.y, hv.x, hv.y) < hv.r * 0.9) deliver();
+        updHive(dt);
+        if (st.ban <= 0 && st.mag.pts > 0 && dist(st.bee.x, st.bee.y, hv.x, hv.y) < hv.r * 0.9) deliver();
         /* Grillrauch ab dem Nachmittag */
         if (st.lvl >= 1) {
           st.smoke -= dt;
@@ -870,10 +924,26 @@
           drawWarn(g, m.dir > 0 ? 40 : L.W - 40, ln.y + ln.h / 2, m.dir, on);
         }
         /* Abliefer-Zone */
-        var pulse = st.mag.pts > 0 ? 0.5 + 0.5 * Math.sin(t / 180) : 0;
+        var pulse = st.mag.pts > 0 && st.ban <= 0 ? 0.5 + 0.5 * Math.sin(t / 180) : 0;
         if (pulse) glow(g, hv.x, hv.y, hv.r, '253,197,6', 0.15 + pulse * 0.15);
         g.save(); g.setLineDash([10, 9]); g.lineDashOffset = -t / 40; g.lineWidth = 3;
-        g.strokeStyle = 'rgba(253,197,6,' + (0.5 + pulse * 0.45) + ')'; g.beginPath(); g.arc(hv.x, hv.y, hv.r, 0, TAU); g.stroke(); g.restore();
+        if (st.ban > 0) {
+          /* Stock-Verbot: roter Ring, der sich wieder schließt */
+          glow(g, hv.x, hv.y, hv.r, '255,74,61', 0.18);
+          g.strokeStyle = 'rgba(255,90,74,0.9)'; g.beginPath(); g.arc(hv.x, hv.y, hv.r, 0, TAU); g.stroke();
+          g.setLineDash([]); g.lineWidth = 6; g.lineCap = 'round'; g.strokeStyle = '#FDC506';
+          g.beginPath(); g.arc(hv.x, hv.y, hv.r + 8, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - st.ban / HIVE_BAN)); g.stroke();
+        } else {
+          g.strokeStyle = 'rgba(253,197,6,' + (0.5 + pulse * 0.45) + ')'; g.beginPath(); g.arc(hv.x, hv.y, hv.r, 0, TAU); g.stroke();
+          if (st.hiveT > 0.4) {
+            /* Wie lange man noch bleiben darf: Ring läuft ab, wird rot */
+            var left = Math.max(0, 1 - st.hiveT / HIVE_MAX), warn = left < 0.5 && Math.floor(t / 120) % 2 === 0;
+            g.setLineDash([]); g.lineWidth = 6; g.lineCap = 'round';
+            g.strokeStyle = left < 0.5 ? (warn ? '#FFFFFF' : '#FF5A4A') : '#FF9F1C';
+            g.beginPath(); g.arc(hv.x, hv.y, hv.r + 8, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke();
+          }
+        }
+        g.restore();
         st.items.forEach(drawItem);
         drawHive(g, hv.x, hv.y - 4, st.hiveBump);
         if (m.state === 'drive') drawMower(g, m.x, ln.y + ln.h / 2, m.dir, ln.h * 0.8, t);

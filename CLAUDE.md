@@ -2,7 +2,7 @@
 
 WordPress-Plugin „MediaBees Spielhalle“ (früher „MediaBees Arcade (404)“, Ordner und IDs unverändert) für mediabees.de (WordPress + Elementor Pro).
 Es ersetzt die 404-Seite durch eine kleine Spielhalle mit Top-10-Ranglisten wie am Automaten
-und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.37.0**.
+und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.37.1**.
 
 ## So sind die Notizen aufgeteilt (bitte einhalten)
 Diese Datei wird in **jedem** Chat geladen und soll deshalb kurz bleiben. Details stehen in eigenen Dateien:
@@ -101,7 +101,7 @@ Die IDs sind fest, weil die Ranglisten daran hängen. Nur die Titel dürfen sich
 ### Offene Playtests (Nutzer testet als Nächstes, danach Feedback einarbeiten)
 - **Feedback-Paket 2.20.0 eingebaut** (Pollenpfad 4 Wespen, Solitär-Löser, Honigknaller Ecken/Bomben/Extras/Leben, Flipper Tor/Honigsaft/Kugel, Wurfduell Abbruch/Mauer-Klick): Nutzer testet nach.
 - **Honigdieb** (2.19.4): Handy-Steuerung jetzt links halten = ducken, rechts = springen (Feedback). Testen, ob das so passt.
-- **Beetflug** (2.37.0): neu, vom Nutzer als Testdatei geliefert und eingebaut. Nutzer testet.
+- **Beetflug** (2.37.1): Feedback eingebaut (früherer Start, Rauswurf aus dem Stock gegen Campen). Nutzer testet.
 - **Bienen-Blitz** (2.21.x) und **Wimmelpott** (2.22.0): neu, Nutzer testet.
 - **Käfer-Jagd**: Philipp steckt hinter keinem der Spitznamen („Die Maschine“, „Sprücheklopfer“, „Allesmacher“ bleiben). Philipp nicht in Sprüche aufnehmen. Offen: welche Kolleginnen/Kollegen neu dazukommen (Nutzer liefert Namen/Spitznamen).
 - **Wespennest**: nie gezieltes Feedback bekommen.
