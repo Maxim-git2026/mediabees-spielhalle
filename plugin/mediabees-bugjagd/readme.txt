@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.35.1
+Stable tag: 2.35.2
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,10 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.35.2 – 10.12.2026 =
+* BOOM 2026: Jede Sohle hat jetzt ihre eigene Musik. Die 3. Sohle (Streb) klingt nach Maschinenhalle: ratterndes Förderband, zischende Hydraulik, ein Amboss-Schlag im Takt, ein schnellerer Riff mit Doppelbass im Kampf und eine düstere, pulsierende ruhige Ebene.
+* Die 4. Sohle behält ihre bisherige Musik.
 
 = 2.35.1 – 10.12.2026 =
 * BOOM 2026: Beim Weiterspielen in die nächste Sohle hast du die Waffe in der Hand, die du zuletzt getragen hast (vorher immer der Stachler, das sah aus, als wären die Waffen weg).

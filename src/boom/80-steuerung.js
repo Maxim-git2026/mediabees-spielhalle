@@ -11,7 +11,7 @@
       function showIntro(n, kit) {
         st.lvl = n; st.kit = kit; st.phase = 'intro'; st.introT = 0; st.introDone = -1;
         showCodeInput(false); releaseMouse();
-        au.select(); au.music('level'); au.setIntensity(0);
+        au.select(); au.music('level', n); au.setIntensity(0);
       }
       function curStory() { return LEVELS[st.lvl || 0].story || STORY; }
       function introTotal() { return curStory().reduce(function (a, p) { return a + p.t.length + INTRO_PAUSE; }, 0); }
@@ -39,7 +39,7 @@
         ctx.setScore(Math.round((st.score || 0) * DIFFS[diff].mult));
         showCodeInput(false);
         st.phase = 'play';
-        au.select(); au.music('level');
+        au.select(); au.music('level', n);
         ctx.fx.banner(LEVELS[n].name.toUpperCase(), '#FDC506');
         msg(LEVELS[n].start || 'Glück auf, Kumpel!', '#FDC506');
         lockMouse();

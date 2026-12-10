@@ -936,6 +936,27 @@
     var ARP = [0, 1, 2, 3, 2, 1, 2, 1];
     var TITLE = ['E-------E---F---', 'E-------D---C---', 'E-------E---F---', 'G-------F---E---'];
 
+    /* Musik je Sohle: Riff (Metal-Ebene), ruhige Akkorde, Tempo, Schlagzeug und Hintergrund. Index = Sohle (LEVELS) */
+    var SONGS = [
+      /* 4. Sohle: Einfahrt (wie bisher) */
+      { step: 0.1, riff: RIFF, notes: NOTE, mute: 'e', kick: KICK, snare: SNARE, hat: HAT, hatVol: 0.08, calm: CALM, arp: ARP, arpEvery: 2, pluckVol: [0.16, 0.11], amb: 'drops' },
+      /* 3. Sohle: Streb – Drop-D, stampfend wie eine Maschine, ruhig in d-Moll mit tiefem Puls, Förderband-Rattern */
+      {
+        step: 0.088,
+        riff: [
+          'd-ddD-d-ddF-d-E-', 'd-ddD-d-ddF-G-F-',
+          'd-ddD-d-ddF-d-E-', 'd-ddD-d-ddA-G-F-',
+          'ddd-ddd-ddd-F-E-', 'ddd-ddd-ddd-G-A-',
+          'D-------F---E---', 'D---C---E---F---'
+        ],
+        notes: { d: 73.42, D: 73.42, C: 65.41, E: 82.41, F: 87.31, G: 98, A: 110 }, mute: 'd',
+        kick: ['x..xx...x..xx...', 'x.xxx.xxx.xxx.xx'], snare: '....x.......x...', hat: 'xxxxxxxxxxxxxxxx', hatVol: 0.05,
+        clank: '..........x.....',
+        calm: [[146.83, 174.61, 220], [146.83, 174.61, 220], [116.54, 146.83, 174.61], [116.54, 146.83, 174.61], [130.81, 164.81, 196], [130.81, 164.81, 196], [110, 138.59, 164.81], [110, 138.59, 164.81]],
+        arp: [0, 2, 1, 3, 0, 2, 1, 2], arpEvery: 4, pluckVol: [0.12, 0.08], pulse: true, amb: 'machine'
+      }
+    ];
+
     function schedule() {
       if (!A.ac || A.mode === 'off') return;
       var ac = A.ac, ahead = ac.currentTime + 0.25;
@@ -953,25 +974,39 @@
           if (s === 12) snare(t, 0.25, A.metal);
           A.next += 0.13;
         } else if (A.mode === 'level' || A.mode === 'win') {
-          var row = A.mode === 'win' ? 'EEGGAABB' + 'E-------' : RIFF[A.bar % RIFF.length], n = row[s];
-          if (n && n !== '-') { var m = n === 'e'; guitar(t, NOTE[n], m ? 0.11 : 0.22, m ? 0.2 : 0.26, m, A.metal); bass(t, NOTE[n], m ? 0.1 : 0.2, 0.32, A.metal); }
-          var kp = KICK[A.intensity > 0.8 && A.bar % 4 === 3 ? 1 : 0];
+          var SG = A.mode === 'win' ? SONGS[0] : (SONGS[A.song] || SONGS[0]);
+          var row = A.mode === 'win' ? 'EEGGAABB' + 'E-------' : SG.riff[A.bar % SG.riff.length], n = row[s];
+          if (n && n !== '-') { var m = SG.mute.indexOf(n) >= 0; guitar(t, SG.notes[n], m ? 0.11 : 0.22, m ? 0.2 : 0.26, m, A.metal); bass(t, SG.notes[n], m ? 0.1 : 0.2, 0.32, A.metal); }
+          var kp = SG.kick[A.intensity > 0.8 && A.bar % 4 === 3 ? 1 : 0];
           if (kp[s] === 'x') kick(t, 0.55, A.metal);
-          if (SNARE[s] === 'x') snare(t, 0.3, A.metal);
-          if (HAT[s] === 'x') hat(t, 0.08, A.metal);
-          /* Ruhige Ebene (läuft immer): Zupfgitarre, Fläche, Brummen, Tropfen, fernes Hämmern */
+          if (SG.snare[s] === 'x') snare(t, 0.3, A.metal);
+          if (SG.hat[s] === 'x') hat(t, SG.hatVol * (s % 4 === 0 ? 1.4 : 1), A.metal);
+          /* Amboss-Schlag (Streb): metallisches Klonk im Metal */
+          if (SG.clank && SG.clank[s] === 'x') { noiseAt(t, 'bandpass', 2600, 2200, 0.22, 0.18, A.metal, 9); var oc = ac.createOscillator(), gc = ac.createGain(); oc.type = 'square'; oc.frequency.value = 1240; env(gc, t, 0.05, 0.001, 0.16); oc.connect(gc); gc.connect(A.metal); oc.start(t); oc.stop(t + 0.2); }
+          /* Ruhige Ebene (läuft immer): Zupfgitarre, Fläche, Brummen + Hintergrund der Sohle */
           if (A.mode === 'level') {
-            var ch = CALM[A.bar % CALM.length];
-            if (s % 2 === 0) { var ti = ARP[(s / 2) % 8], fq = ti === 3 ? ch[0] * 2 : ch[ti]; pluck(t, fq, s === 0 ? 0.16 : 0.11); }
+            var ch = SG.calm[A.bar % SG.calm.length], ae = SG.arpEvery;
+            if (s % ae === 0) { var ti = SG.arp[(s / ae) % SG.arp.length], fq = ti === 3 ? ch[0] * 2 : ch[ti]; pluck(t, fq, s === 0 ? SG.pluckVol[0] : SG.pluckVol[1]); }
             if (s === 0) {
-              pad(t, [ch[0] / 2, ch[1] / 2, ch[2] / 2], 1.7, 0.05);
-              var o = ac.createOscillator(), gn = ac.createGain(); o.type = 'sine'; o.frequency.value = ch[0] / 4; env(gn, t, 0.16, 0.3, 1.7); o.connect(gn); gn.connect(A.amb); o.start(t); o.stop(t + 1.8);
+              pad(t, [ch[0] / 2, ch[1] / 2, ch[2] / 2], 16 * SG.step + 0.1, 0.05);
+              var o = ac.createOscillator(), gn = ac.createGain(); o.type = 'sine'; o.frequency.value = ch[0] / 4; env(gn, t, 0.16, 0.3, 16 * SG.step + 0.1); o.connect(gn); gn.connect(A.amb); o.start(t); o.stop(t + 16 * SG.step + 0.2);
             }
-            if (s === 8 && A.bar % 2) hatAmb(t);
+            /* Maschinen-Puls: tiefes Doppel-Wummern wie ein Herzschlag der Anlage */
+            if (SG.pulse && (s === 0 || s === 3)) { var op = ac.createOscillator(), gp = ac.createGain(); op.type = 'sine'; op.frequency.setValueAtTime(ch[0] / 2, t); op.frequency.exponentialRampToValueAtTime(ch[0] / 4, t + 0.25); env(gp, t, s ? 0.12 : 0.18, 0.004, 0.3); op.connect(gp); gp.connect(A.amb); op.start(t); op.stop(t + 0.35); }
+            if (SG.amb === 'drops') {
+              if (s === 8 && A.bar % 2) hatAmb(t);
+              if (Math.random() < 0.06) { var o2 = ac.createOscillator(), g2 = ac.createGain(); o2.type = 'sine'; o2.frequency.setValueAtTime(1500 + Math.random() * 900, t); o2.frequency.exponentialRampToValueAtTime(500, t + 0.09); env(g2, t, 0.05, 0.003, 0.1); o2.connect(g2); g2.connect(A.amb); o2.start(t); o2.stop(t + 0.12); }
+              if (s === 6 && A.bar % 3 === 1) noiseAt(t, 'lowpass', 500, 200, 0.06, 0.12, A.amb, 1);
+            } else if (SG.amb === 'machine') {
+              /* Förderband: leises gleichmäßiges Rattern, Rollen klacken auf jedem zweiten Schritt */
+              if (s % 2 === 0) noiseAt(t, 'bandpass', 1400, 1100, s % 4 === 0 ? 0.035 : 0.022, 0.04, A.amb, 4);
+              /* Hydraulik zischt ab und zu (Schildausbau rückt) */
+              if (s === 4 && A.bar % 4 === 2) noiseAt(t, 'highpass', 3500, 1800, 0.05, 0.9, A.amb, 0.6);
+              /* fernes Kettenklirren */
+              if (s === 12 && A.bar % 3 === 0) for (var kc = 0; kc < 3; kc++) noiseAt(t + kc * 0.05, 'bandpass', 4200 - kc * 300, 3800, 0.025, 0.05, A.amb, 12);
+            }
           }
-          if (A.mode === 'level' && Math.random() < 0.06) { var o2 = ac.createOscillator(), g2 = ac.createGain(); o2.type = 'sine'; o2.frequency.setValueAtTime(1500 + Math.random() * 900, t); o2.frequency.exponentialRampToValueAtTime(500, t + 0.09); env(g2, t, 0.05, 0.003, 0.1); o2.connect(g2); g2.connect(A.amb); o2.start(t); o2.stop(t + 0.12); }
-          if (A.mode === 'level' && s === 6 && A.bar % 3 === 1) noiseAt(t, 'lowpass', 500, 200, 0.06, 0.12, A.amb, 1);
-          A.next += 0.1;
+          A.next += SG.step;
           if (A.mode === 'win' && A.step >= 15) { A.mode = 'off'; }
         } else break;
         A.step++;
@@ -1026,7 +1061,7 @@
       /* Aufseher dreht die Minigun hoch: Heulen, das immer höher wird (Warnung!) */
       foeSpin: function (pan, vol, dur) { tone('sawtooth', 70, 420, dur, 0.16 * vol, 0, pan); tone('square', 140, 840, dur, 0.06 * vol, 0, pan); },
       update: function () { if (get()) schedule(); },
-      music: function (mode) { var a = get(); A.mode = mode; A.step = 0; A.bar = 0; A.intensity = mode === 'level' ? 0 : 1; if (a) A.next = a.ac.currentTime + 0.08; },
+      music: function (mode, song) { var a = get(); A.mode = mode; A.step = 0; A.bar = 0; if (mode === 'level') A.song = song || 0; A.intensity = mode === 'level' ? 0 : 1; if (a) A.next = a.ac.currentTime + 0.08; },
       setIntensity: function (v) { A.target = v; },
       stop: function () { A.mode = 'off'; if (MOT.ac) { [MOT.bo1, MOT.bo2, MOT.hs, MOT.lfo, MOT.thump].forEach(function (n) { try { n.stop(); } catch (e) {} }); } MOT.kind = null; MOT.ac = null; if (A.ac) { try { A.master.gain.setTargetAtTime(0, A.ac.currentTime, 0.05); } catch (e) {} A.ac = null; } },
       /* Effekte */
@@ -2969,7 +3004,7 @@
       function showIntro(n, kit) {
         st.lvl = n; st.kit = kit; st.phase = 'intro'; st.introT = 0; st.introDone = -1;
         showCodeInput(false); releaseMouse();
-        au.select(); au.music('level'); au.setIntensity(0);
+        au.select(); au.music('level', n); au.setIntensity(0);
       }
       function curStory() { return LEVELS[st.lvl || 0].story || STORY; }
       function introTotal() { return curStory().reduce(function (a, p) { return a + p.t.length + INTRO_PAUSE; }, 0); }
@@ -2997,7 +3032,7 @@
         ctx.setScore(Math.round((st.score || 0) * DIFFS[diff].mult));
         showCodeInput(false);
         st.phase = 'play';
-        au.select(); au.music('level');
+        au.select(); au.music('level', n);
         ctx.fx.banner(LEVELS[n].name.toUpperCase(), '#FDC506');
         msg(LEVELS[n].start || 'Glück auf, Kumpel!', '#FDC506');
         lockMouse();
