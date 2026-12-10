@@ -356,7 +356,7 @@
           { t: 'Level-Code eingeben', go: function () { go('code'); st.codeMsg = ''; showCodeInput(true); } },
           { t: 'Einstellungen', go: function () { go('settings'); } },
           { t: 'Gegner-Akte', go: function () { go('akte'); } },
-          { t: 'Sohlen-Akte', go: function () { go('sakte'); } },
+          { t: 'Level-Akte', go: function () { go('sakte'); } },
           { t: 'Mitwirkende', go: function () { go('credits'); } }
         ];
         if (m === 'diff') {
@@ -365,7 +365,7 @@
           l.push({ t: 'Zurück', go: back });
           return l;
         }
-        if (m === 'pause') return [{ t: 'Weiter', go: resume }, { t: 'Sohlen-Akte', sub: 'Was ist hier los?', go: function () { st.sakteI = sakteList().indexOf(L.n); go('sakte'); } }, { t: 'Einstellungen', go: function () { go('settings'); } }, { t: 'Gegner-Akte', go: function () { go('akte'); } }, { t: 'Hauptmenü (Runde abbrechen)', go: toTitle }];
+        if (m === 'pause') return [{ t: 'Weiter', go: resume }, { t: 'Einstellungen', go: function () { go('settings'); } }, { t: 'Gegner-Akte', go: function () { go('akte'); } }, { t: 'Level-Akte', go: function () { st.sakteI = Math.max(0, sakteList().indexOf(L.n)); go('sakte'); } }, { t: 'Hauptmenü (Runde abbrechen)', go: toTitle }];
         if (m === 'settings') return [
           { t: touchMode ? 'Steuerung' : 'Maus und Tastatur', sub: touchMode ? 'Wisch-Tempo, Knöpfe, Laufen' : 'Maus-Tempo, Laufen, Kopfwippen', go: function () { go('ctrl'); } },
           { t: 'Audio', sub: 'Musik und Effekte', go: function () { go('audio'); } },
@@ -456,7 +456,7 @@
         drawBody(m, items, y0, u, m === 'main' || m === 'diff');
         if (m === 'main') { g.font = '600 ' + Math.round(11.5 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.55)'; g.fillText(ctx.touch() ? 'Antippen zum Auswählen · Handy quer halten' : 'Pfeiltasten + Enter oder Maus · Ton an für die volle Dröhnung', cssW / 2, cssH - 16); }
       }
-      var MENU_NAMES = { settings: 'Einstellungen', ctrl: 'Steuerung', audio: 'Audio', skin: 'Kumpel-Look', controls: 'Tastenbelegung', akte: 'Gegner-Akte', sakte: 'Sohlen-Akte', credits: 'Mitwirkende', diff: 'Schwierigkeit', code: 'Level-Code', look: 'Wie siehst du aus?', warn: 'Schwierigkeit' };
+      var MENU_NAMES = { settings: 'Einstellungen', ctrl: 'Steuerung', audio: 'Audio', skin: 'Kumpel-Look', controls: 'Tastenbelegung', akte: 'Gegner-Akte', sakte: 'Level-Akte', credits: 'Mitwirkende', diff: 'Schwierigkeit', code: 'Level-Code', look: 'Wie siehst du aus?', warn: 'Schwierigkeit' };
       function drawBody(m, items, y0, u, big) {
         g.textAlign = 'center'; g.textBaseline = 'middle';
         if (m === 'akte') y0 = drawAkte(y0, u);

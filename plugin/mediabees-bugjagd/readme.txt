@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.36.0
+Stable tag: 2.36.1
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,10 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.36.1 – 10.12.2026 =
+* BOOM 2026: Die Akte zu den Sohlen heißt jetzt „Level-Akte“ und steht im Pausenmenü direkt unter der Gegner-Akte (auch im Hauptmenü).
+* BOOM 2026: Den Eintrag einer Sohle bekommst du gleich am Anfang der Sohle, mit Meldung „Neu in der Level-Akte“. Wer von vorn durchspielt, sammelt alle Einträge.
 
 = 2.36.0 – 10.12.2026 =
 * BOOM 2026: Neue Sohle! Die 2. Sohle ist abgesoffen und länger als die bisherigen. Knietiefes Wasser kann man durchwaten, tiefes nicht. Pumpen senken das Wasser, und ein Sicherungskasten nimmt den Strom aus dem Wasser.

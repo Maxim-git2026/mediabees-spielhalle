@@ -3498,7 +3498,7 @@
           { t: 'Level-Code eingeben', go: function () { go('code'); st.codeMsg = ''; showCodeInput(true); } },
           { t: 'Einstellungen', go: function () { go('settings'); } },
           { t: 'Gegner-Akte', go: function () { go('akte'); } },
-          { t: 'Sohlen-Akte', go: function () { go('sakte'); } },
+          { t: 'Level-Akte', go: function () { go('sakte'); } },
           { t: 'Mitwirkende', go: function () { go('credits'); } }
         ];
         if (m === 'diff') {
@@ -3507,7 +3507,7 @@
           l.push({ t: 'Zurück', go: back });
           return l;
         }
-        if (m === 'pause') return [{ t: 'Weiter', go: resume }, { t: 'Sohlen-Akte', sub: 'Was ist hier los?', go: function () { st.sakteI = sakteList().indexOf(L.n); go('sakte'); } }, { t: 'Einstellungen', go: function () { go('settings'); } }, { t: 'Gegner-Akte', go: function () { go('akte'); } }, { t: 'Hauptmenü (Runde abbrechen)', go: toTitle }];
+        if (m === 'pause') return [{ t: 'Weiter', go: resume }, { t: 'Einstellungen', go: function () { go('settings'); } }, { t: 'Gegner-Akte', go: function () { go('akte'); } }, { t: 'Level-Akte', go: function () { st.sakteI = Math.max(0, sakteList().indexOf(L.n)); go('sakte'); } }, { t: 'Hauptmenü (Runde abbrechen)', go: toTitle }];
         if (m === 'settings') return [
           { t: touchMode ? 'Steuerung' : 'Maus und Tastatur', sub: touchMode ? 'Wisch-Tempo, Knöpfe, Laufen' : 'Maus-Tempo, Laufen, Kopfwippen', go: function () { go('ctrl'); } },
           { t: 'Audio', sub: 'Musik und Effekte', go: function () { go('audio'); } },
@@ -3598,7 +3598,7 @@
         drawBody(m, items, y0, u, m === 'main' || m === 'diff');
         if (m === 'main') { g.font = '600 ' + Math.round(11.5 * u) + 'px Poppins, sans-serif'; g.fillStyle = 'rgba(242,233,208,0.55)'; g.fillText(ctx.touch() ? 'Antippen zum Auswählen · Handy quer halten' : 'Pfeiltasten + Enter oder Maus · Ton an für die volle Dröhnung', cssW / 2, cssH - 16); }
       }
-      var MENU_NAMES = { settings: 'Einstellungen', ctrl: 'Steuerung', audio: 'Audio', skin: 'Kumpel-Look', controls: 'Tastenbelegung', akte: 'Gegner-Akte', sakte: 'Sohlen-Akte', credits: 'Mitwirkende', diff: 'Schwierigkeit', code: 'Level-Code', look: 'Wie siehst du aus?', warn: 'Schwierigkeit' };
+      var MENU_NAMES = { settings: 'Einstellungen', ctrl: 'Steuerung', audio: 'Audio', skin: 'Kumpel-Look', controls: 'Tastenbelegung', akte: 'Gegner-Akte', sakte: 'Level-Akte', credits: 'Mitwirkende', diff: 'Schwierigkeit', code: 'Level-Code', look: 'Wie siehst du aus?', warn: 'Schwierigkeit' };
       function drawBody(m, items, y0, u, big) {
         g.textAlign = 'center'; g.textBaseline = 'middle';
         if (m === 'akte') y0 = drawAkte(y0, u);
@@ -3946,7 +3946,9 @@
         lastStart = { diff: diff, lvl: n, kit: kit ? JSON.parse(JSON.stringify(kit)) : null };
         st.diff = diff; st.lvl = n; st.ended = false; st.msg = []; st.t = 0; st.lockMsgT = 0; st.killWin = 0; st.killWinT = 0; st.lightFlash = 0; st.exitT = 0; st.respT = 0; st.respSaid = false; st.combo = 0; st.comboT = 0; st.comboPop = 0;
         if (st.ranked === undefined) st.ranked = true;
-        loadLevel(n); seenLv[n] = true;
+        loadLevel(n);
+        /* Level-Akte: der Eintrag zur Sohle kommt gleich am Anfang dazu (wer von vorn durchspielt, sammelt alle) */
+        var newLv = !seenLv[n]; seenLv[n] = true;
         applyKit(kit);
         applyMinKit(LEVELS[n].minKit);
         /* ab der 3. Sohle hat man die Helmlampe sowieso */
@@ -3957,6 +3959,7 @@
         au.select(); au.music('level', n);
         ctx.fx.banner(LEVELS[n].name.toUpperCase(), '#FDC506');
         msg(LEVELS[n].start || 'Glück auf, Kumpel!', '#FDC506');
+        if (newLv) msg('Neu in der Level-Akte: ' + sohleName(n) + ' (Tab)', '#7FD3FF');
         lockMouse();
       }
       function lockMouse() {

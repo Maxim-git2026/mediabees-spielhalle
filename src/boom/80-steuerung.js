@@ -31,7 +31,9 @@
         lastStart = { diff: diff, lvl: n, kit: kit ? JSON.parse(JSON.stringify(kit)) : null };
         st.diff = diff; st.lvl = n; st.ended = false; st.msg = []; st.t = 0; st.lockMsgT = 0; st.killWin = 0; st.killWinT = 0; st.lightFlash = 0; st.exitT = 0; st.respT = 0; st.respSaid = false; st.combo = 0; st.comboT = 0; st.comboPop = 0;
         if (st.ranked === undefined) st.ranked = true;
-        loadLevel(n); seenLv[n] = true;
+        loadLevel(n);
+        /* Level-Akte: der Eintrag zur Sohle kommt gleich am Anfang dazu (wer von vorn durchspielt, sammelt alle) */
+        var newLv = !seenLv[n]; seenLv[n] = true;
         applyKit(kit);
         applyMinKit(LEVELS[n].minKit);
         /* ab der 3. Sohle hat man die Helmlampe sowieso */
@@ -42,6 +44,7 @@
         au.select(); au.music('level', n);
         ctx.fx.banner(LEVELS[n].name.toUpperCase(), '#FDC506');
         msg(LEVELS[n].start || 'Glück auf, Kumpel!', '#FDC506');
+        if (newLv) msg('Neu in der Level-Akte: ' + sohleName(n) + ' (Tab)', '#7FD3FF');
         lockMouse();
       }
       function lockMouse() {
