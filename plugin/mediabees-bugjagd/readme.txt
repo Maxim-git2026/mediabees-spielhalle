@@ -24,6 +24,9 @@ Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, rein
 = 2.36.1 – 10.12.2026 =
 * BOOM 2026: Die Akte zu den Sohlen heißt jetzt „Level-Akte“ und steht im Pausenmenü direkt unter der Gegner-Akte (auch im Hauptmenü).
 * BOOM 2026: Den Eintrag einer Sohle bekommst du gleich am Anfang der Sohle, mit Meldung „Neu in der Level-Akte“. Wer von vorn durchspielt, sammelt alle Einträge.
+* BOOM 2026: Kamikaze-Wespen bleiben bei jedem Treffer kurz stehen. So kannst du rückwärts Abstand gewinnen.
+* BOOM 2026: Der Brummer liegt jetzt richtig in der Hand (waagerecht nach vorn, von hinten gesehen).
+* BOOM 2026: Das Poster „Gesucht: Allesmacher“ zeigt jetzt ein müdes Gesicht.
 
 = 2.36.0 – 10.12.2026 =
 * BOOM 2026: Neue Sohle! Die 2. Sohle ist abgesoffen und länger als die bisherigen. Knietiefes Wasser kann man durchwaten, tiefes nicht. Pumpen senken das Wasser, und ein Sicherungskasten nimmt den Strom aus dem Wasser.

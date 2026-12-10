@@ -124,31 +124,35 @@
       g.fillStyle = '#1A1A1A'; g.fillRect(cx - 2 * u, cy - 30 * u, 4 * u, 5 * u);
       glove(g, cx + 2 * u, cy + 10 * u, 13 * u, 0.1);
     } else if (wp === 3) {
-      /* Brummer: sechs Läufe im Sechseck (von vorn eine Wabe), drehen sich mit o.spinA */
-      var kb = o.flash ? 3 * u : 0, bx3 = W * 0.5, by3 = H + 2 * u + kb, fy3 = by3 - 70 * u, R1 = 36 * u, R2 = 17 * u, sa = o.spinA || 0;
-      sleeve(g, W * 0.02, H + 14 * u, bx3 - 40 * u, by3 - 34 * u, 18 * u);
-      sleeve(g, W * 0.96, H + 16 * u, bx3 + 42 * u, by3 - 6 * u, 20 * u);
-      /* hintere Trommel */
-      art.hex(g, bx3, by3, R1, '#C98A1A', '#3A2008', Math.max(1, 1.6 * u));
-      art.hex(g, bx3, by3, R1 * 0.62, '#E9A800', '#5A3008', Math.max(1, u));
+      /* Brummer: liegt waagerecht nach vorn, du siehst ihn von hinten oben. Sechs Läufe im Kreis (von hinten eine Wabe),
+         drehen sich mit o.spinA. Sechsecke sind flach gestaucht (Draufsicht), Mündungen sieht man von hinten nicht. */
+      var kb = o.flash ? 3 * u : 0, bx3 = W * 0.52, by3 = H - 14 * u + kb, fy3 = by3 - 50 * u, R1 = 34 * u, R2 = 15 * u, sa = o.spinA || 0, SQ = 0.42;
+      var hexF = function (cx, cy, r, fill, line, lw) { g.save(); g.translate(cx, cy); g.scale(1, SQ); art.hex(g, 0, 0, r, fill, line, lw / SQ * 0.6); g.restore(); };
+      sleeve(g, W * 0.02, H + 14 * u, bx3 - 44 * u, by3 - 16 * u, 18 * u);
+      sleeve(g, W * 0.96, H + 16 * u, bx3 + 40 * u, by3 + 6 * u, 20 * u);
       var bars = [];
       for (var i3 = 0; i3 < 6; i3++) { var a3 = sa + i3 * PI / 3; bars.push({ a: a3, z: Math.sin(a3) }); }
       bars.sort(function (p1, p2) { return p1.z - p2.z; });
+      /* vorderer Haltering (hinter den oberen Läufen) */
+      hexF(bx3, fy3, R2, '#2A2D32', '#FDC506', Math.max(1, 2 * u));
       bars.forEach(function (bb) {
-        var rx0 = bx3 + Math.cos(bb.a) * R1 * 0.6, ry0 = by3 - 8 * u + Math.sin(bb.a) * R1 * 0.45, rx1 = bx3 + Math.cos(bb.a) * R2 * 0.62, ry1 = fy3 + Math.sin(bb.a) * R2 * 0.48;
+        var rx0 = bx3 + Math.cos(bb.a) * R1 * 0.62, ry0 = by3 - 6 * u + Math.sin(bb.a) * R1 * 0.62 * SQ, rx1 = bx3 + Math.cos(bb.a) * R2 * 0.62, ry1 = fy3 + Math.sin(bb.a) * R2 * 0.62 * SQ;
         var sh = 0.55 + 0.45 * (bb.z + 1) / 2;
         g.lineCap = 'round';
-        g.strokeStyle = 'rgb(' + Math.round(40 * sh) + ',' + Math.round(44 * sh) + ',' + Math.round(50 * sh) + ')'; g.lineWidth = (5 + 5 * sh) * u; g.beginPath(); g.moveTo(rx0, ry0); g.lineTo(rx1, ry1); g.stroke();
-        g.strokeStyle = 'rgba(160,170,180,' + (0.25 + 0.4 * sh) + ')'; g.lineWidth = 1.5 * u; g.beginPath(); g.moveTo(rx0 - 1.5 * u, ry0); g.lineTo(rx1 - 1 * u, ry1); g.stroke();
+        g.strokeStyle = 'rgb(' + Math.round(40 * sh) + ',' + Math.round(44 * sh) + ',' + Math.round(50 * sh) + ')'; g.lineWidth = (4 + 5 * sh) * u; g.beginPath(); g.moveTo(rx0, ry0); g.lineTo(rx1, ry1); g.stroke();
+        g.strokeStyle = 'rgba(170,180,190,' + (0.2 + 0.45 * sh) + ')'; g.lineWidth = 1.4 * u; g.beginPath(); g.moveTo(rx0 - 1.5 * u, ry0 - 1 * u); g.lineTo(rx1 - 0.8 * u, ry1 - 0.5 * u); g.stroke();
       });
-      /* Klammer in der Mitte und vorderer Ring */
-      art.hex(g, bx3, (by3 + fy3) / 2 + 4 * u, R1 * 0.5, null, '#FDC506', Math.max(1.5, 2.6 * u));
-      art.hex(g, bx3, fy3, R2 * 0.95, '#2A2D32', '#FDC506', Math.max(1, 2 * u));
-      for (var j3 = 0; j3 < 6; j3++) { var aj = sa + j3 * PI / 3; g.fillStyle = '#050505'; g.beginPath(); g.arc(bx3 + Math.cos(aj) * R2 * 0.6, fy3 + Math.sin(aj) * R2 * 0.46, 2.6 * u, 0, TAU); g.fill(); }
-      if (o.flash) { g.fillStyle = 'rgba(255,225,110,0.95)'; g.beginPath(); for (var f3 = 0; f3 < 10; f3++) { var af = f3 / 10 * TAU + sa, rr3 = (f3 % 2 ? 9 : 20) * u; g.lineTo(bx3 + Math.cos(af) * rr3, fy3 - 4 * u + Math.sin(af) * rr3 * 0.7); } g.closePath(); g.fill(); g.fillStyle = '#FFF'; g.beginPath(); g.arc(bx3, fy3 - 4 * u, 5 * u, 0, TAU); g.fill(); }
-      /* Griffe: links vorn, rechts hinten */
-      glove(g, bx3 - 40 * u, by3 - 34 * u, 14 * u, 0.5);
-      glove(g, bx3 + 42 * u, by3 - 6 * u, 15 * u, -0.3);
+      /* Klammer in der Mitte (flach, gelb) */
+      hexF(bx3, (by3 + fy3) / 2 - 2 * u, (R1 + R2) * 0.36, null, '#FDC506', Math.max(1.5, 2.4 * u));
+      if (o.flash) { g.fillStyle = 'rgba(255,225,110,0.95)'; g.beginPath(); for (var f3 = 0; f3 < 10; f3++) { var af = f3 / 10 * TAU + sa, rr3 = (f3 % 2 ? 7 : 17) * u; g.lineTo(bx3 + Math.cos(af) * rr3, fy3 - 6 * u + Math.sin(af) * rr3 * 0.6); } g.closePath(); g.fill(); g.fillStyle = '#FFF'; g.beginPath(); g.arc(bx3, fy3 - 6 * u, 4 * u, 0, TAU); g.fill(); }
+      /* Gehäuse hinten (gelb, mit Wabe von hinten und Tragegriff), unten aus dem Bild */
+      hexF(bx3, by3, R1, '#C98A1A', '#3A2008', Math.max(1, 1.6 * u));
+      hexF(bx3, by3 - 2 * u, R1 * 0.62, '#E9A800', '#5A3008', Math.max(1, u));
+      g.fillStyle = '#2A2D32'; for (var j3 = 0; j3 < 6; j3++) { var aj = sa + j3 * PI / 3; g.beginPath(); g.ellipse(bx3 + Math.cos(aj) * R1 * 0.4, by3 - 2 * u + Math.sin(aj) * R1 * 0.4 * SQ, 3 * u, 1.6 * u, 0, 0, TAU); g.fill(); }
+      g.strokeStyle = '#141414'; g.lineWidth = 4 * u; g.lineCap = 'round'; g.beginPath(); g.moveTo(bx3 - 16 * u, by3 - 8 * u); g.lineTo(bx3 - 10 * u, by3 - 22 * u); g.lineTo(bx3 + 10 * u, by3 - 22 * u); g.lineTo(bx3 + 16 * u, by3 - 8 * u); g.stroke();
+      /* Griffe: links vorn an der Seite, rechts hinten */
+      glove(g, bx3 - 44 * u, by3 - 16 * u, 14 * u, 0.5);
+      glove(g, bx3 + 40 * u, by3 + 6 * u, 15 * u, -0.3);
     } else if (wp === 4) {
       /* Abbauhammer (Presslufthammer): gelber Körper, Spitzeisen nach vorn, Schlauch nach hinten. o.vib = rattert */
       var vx = o.vib ? (Math.random() - 0.5) * 4 * u : 0, vy = o.vib ? (Math.random() - 0.5) * 5 * u : 0;

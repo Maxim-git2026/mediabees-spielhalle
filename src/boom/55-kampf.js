@@ -235,6 +235,8 @@
         if (f.hang) { f.dropV = f.dropV || 0.1; }
         if (f.d.boss) { toadHurt(f); return; }
         var painChance = { wespe: 0.45, wach: 0.7, flinte: 0.6, feuer: 0.3, kami: 0.15, milbe: 0.5, spinne: 0.5, frosch: 0.5, gelbrand: 0.35 }[f.key];
+        /* Kamikaze-Wespe: bleibt bei JEDEM Treffer kurz stehen (Feedback: so kann man rückwärts Abstand gewinnen) */
+        if (f.key === 'kami') { f.painT = Math.max(f.painT || 0, 0.45); f.atkT = 0; var spk = spatial(f.x, f.y); au.pain(spk.pan, spk.vol); return; }
         if (Math.random() < painChance) { f.painT = 0.22; f.atkT = 0; var sp = spatial(f.x, f.y); au.pain(sp.pan, sp.vol); }
       }
       function killFoe(f, src) {

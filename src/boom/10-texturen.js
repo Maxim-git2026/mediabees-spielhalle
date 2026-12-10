@@ -240,7 +240,15 @@
       function (g) { g.fillStyle = '#1A1A1A'; g.fillRect(8, 10, 48, 40); g.fillStyle = '#FDC506'; g.fillRect(10, 12, 44, 36); pixText(g, 'GLÜCK', 32, 18, 2, '#1A1A1A', 'center'); pixText(g, 'AUF!', 32, 32, 2, '#1A1A1A', 'center'); },
       function (g) { pixText(g, 'DIE', 32, 14, 2, '#F2F2F2', 'center'); pixText(g, 'MASCHINE', 32, 27, 1, '#3BE06A', 'center'); pixText(g, 'WAR HIER', 32, 36, 1, '#F2F2F2', 'center'); g.strokeStyle = '#FF8AD8'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, 48); g.lineTo(54, 44); g.stroke(); },
       function (g) { g.fillStyle = '#F1E9D2'; g.fillRect(9, 8, 46, 48); g.fillStyle = '#E5322D'; g.fillRect(9, 8, 46, 10); pixText(g, 'ACHTUNG', 32, 11, 1, '#FFF', 'center'); art.wasp && (function () { g.save(); g.translate(32, 33); g.scale(0.35, 0.35); art.wasp(g, 0.3); g.restore(); })(); pixText(g, 'HELM AUF!', 32, 47, 1, '#222', 'center'); },
-      function (g) { g.fillStyle = '#F1E9D2'; g.fillRect(10, 6, 44, 50); pixText(g, 'GESUCHT', 32, 9, 1, '#222', 'center'); g.fillStyle = '#FDC506'; g.beginPath(); g.arc(32, 28, 9, 0, TAU); g.fill(); g.fillStyle = '#111'; g.fillRect(25, 26, 14, 3); pixText(g, 'ALLES-', 32, 42, 1, '#222', 'center'); pixText(g, 'MACHER', 32, 48, 1, '#222', 'center'); },
+      function (g) { g.fillStyle = '#F1E9D2'; g.fillRect(10, 6, 44, 50); pixText(g, 'GESUCHT', 32, 9, 1, '#222', 'center'); g.fillStyle = '#FDC506'; g.beginPath(); g.arc(32, 28, 9, 0, TAU); g.fill();
+        /* müdes Gesicht: schwere Lider, Augenringe, Gähnen, Zzz */
+        g.fillStyle = '#FFF'; g.fillRect(26, 25, 4, 3); g.fillRect(34, 25, 4, 3);
+        g.fillStyle = '#111'; g.fillRect(27, 27, 2, 1); g.fillRect(35, 27, 2, 1);
+        g.fillStyle = '#C99400'; g.fillRect(25, 24, 6, 2); g.fillRect(33, 24, 6, 2);
+        g.fillStyle = '#9A6FA0'; g.fillRect(26, 29, 4, 1); g.fillRect(34, 29, 4, 1);
+        g.fillStyle = '#5A1A10'; g.beginPath(); g.ellipse(32, 33.5, 2.2, 2.6, 0, 0, TAU); g.fill();
+        pixText(g, 'Z', 44, 22, 1, '#2F7BFF'); pixText(g, 'Z', 48, 17, 1, '#2F7BFF');
+        pixText(g, 'ALLES-', 32, 42, 1, '#222', 'center'); pixText(g, 'MACHER', 32, 48, 1, '#222', 'center'); },
       /* 2. Sohle: Schild „Baden verboten!“ und Gummienten-Rennen */
       function (g) { g.fillStyle = '#F2F2F2'; g.fillRect(8, 10, 48, 42); g.strokeStyle = '#E5322D'; g.lineWidth = 3; g.strokeRect(9.5, 11.5, 45, 39); pixText(g, 'BADEN', 32, 15, 2, '#E5322D', 'center'); pixText(g, 'VERBOTEN!', 32, 30, 1, '#E5322D', 'center'); g.strokeStyle = '#2F7BFF'; g.lineWidth = 2; g.beginPath(); for (var w = 0; w < 4; w++) { g.moveTo(14 + w * 9, 44); g.quadraticCurveTo(18 + w * 9, 40, 22 + w * 9, 44); } g.stroke(); },
       function (g) { g.fillStyle = '#F1E9D2'; g.fillRect(9, 6, 46, 50); pixText(g, 'ENTEN-', 32, 9, 1, '#222', 'center'); pixText(g, 'RENNEN', 32, 15, 1, '#222', 'center'); g.fillStyle = '#FDC506'; g.beginPath(); g.ellipse(30, 34, 10, 6, 0, 0, TAU); g.fill(); g.beginPath(); g.arc(37, 27, 5, 0, TAU); g.fill(); g.fillStyle = '#FF7A1A'; g.fillRect(41, 27, 5, 2); g.fillStyle = '#111'; g.fillRect(38, 25, 1, 1); pixText(g, 'SIEGER:', 32, 43, 1, '#222', 'center'); pixText(g, 'SPRÜCHEKL.', 32, 49, 1, '#B3261E', 'center'); }
