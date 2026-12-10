@@ -1,0 +1,9 @@
+# Bombenstimmung (bis 2.22 „Honigknaller“, bis 2.29 „Bienenboom“) (ID `knaller`)
+
+Code: `src/games/knaller.js`, Kachel: `src/tiles/*-knaller.js`. Allgemeine Regeln und Ablauf stehen in `CLAUDE.md` im Hauptordner.
+
+## Spielprinzip und Details
+Bomberman-Prinzip. Feld quer 15 × 11, hochkant 11 × 13 (Rand + Säulen fest, Wachsblöcke zufällig). Reichweite startet bei 1 (Extras erhöhen). Allein: Level mit 2 + Level Wespen und Level/2 Hornissen, Wespen starten in den drei anderen Ecken (Ecken-Zonen frei), legen ab Level 1 Bomben, wenn die Biene < 10 Felder weg ist (Hornisse alle 5–8 s, Wespe 8–13 s, nur mit Fluchtweg). Alle Bomben töten Wespen, `foe`-Bomben ohne Punkte („Gut gemacht!“). Eigene Bombe erwischt dich selbst: zufällig „Gut gemacht!“, „Selbstkill!“ oder „Peinlich!“. Wachsblock fängt die Explosion ab (keine Flamme auf/hinter ihm). Tod = alle Extras weg, alle 5 Level +1 Leben (max. 3). Wespen klauen Extras (Reichweite, Tempo, schneller nächste Bombe), Wespe 100, Hornisse 200, mehrere in einer Explosion × Kette, Block 10, Extra 50, Level geschafft +500 × Level, 3 Leben. Menü (auch Handy): 1 Allein (Rangliste), 2 Gegen 3 Bots, am PC 3 Zu zweit, 4 Zu zweit + 2 Bots. Duelle ohne Rangliste (`finish(0, {headline})`), wer zuerst 2 Runden gewinnt, Endspurt nach 40/70 s (+2 Reichweite, +1 Bombe). Bots heißen zufällig Uschi, Waldo, Wayne, Super Siggi, Ilse, Gisela, Horst (`BOT_NAMES`, Waldo und Wayne mit Gewicht 5 = deutlich öfter, bleiben im Duell gleich; „Bärbel“ nicht verwenden, Wunsch des Nutzers). Bots: Gefahrenkarte + Breitensuche, legen nur mit Fluchtweg, Schrecksekunde 0,15–0,45 s. Figuren schauen in Laufrichtung (auch hoch/runter). Handy: schwebender Joystick unten links + Bombenknopf (`multiTouch: true`)
+
+## Feedback-Verlauf
+(Neue Rückmeldungen des Nutzers und Entscheidungen hier mit Versionsnummer ergänzen.)

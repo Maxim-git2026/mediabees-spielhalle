@@ -1,0 +1,9 @@
+# Haldenduell (bis 2.22 „Wurfduell“) (ID `wurf`)
+
+Code: `src/games/wurf.js`, Kachel: `src/tiles/*-wurf.js`. Allgemeine Regeln und Ablauf stehen in `CLAUDE.md` im Hauptordner.
+
+## Spielprinzip und Details
+Artillerie-Prinzip (wie Worms), rundenbasiert. Gelände als Höhenlinie `gnd[x]` (quer 1000 × 560, hochkant 520 × 700), Krater per `carve`, Wasser (Emscher) unten = baden = raus. Wind je Zug (Pollen fliegen mit). Zielen: Schleuder (irgendwo zurückziehen und loslassen; Rechtsklick beim Ziehen oder zurück zum Startpunkt = abbrechen) oder ←/→ Winkel, ↑/↓ Kraft, Leertaste; Wabenmauer per Klick auf die gewünschte Seite; Q wechselt: Honigtopf (unbegrenzt, Aufprall, R 40, 45 Schaden) / Pollenbombe (2 pro Runde, `ammo`, hüpft, 3 s, R 34) / Wabenmauer (18 × 74 Wachs 44 px vor der Figur in Zielrichtung, `st.wax` = alte Bodenhöhe, Krater im Wachs nur halber Radius = ca. 3 Volltreffer; Bauen beendet den Zug, neue Mauer erst wenn die eigene kaputt ist: `hasWall`/`checkWalls`). Figuren prallen an Wänden ab, die mehr als 10 px höher sind als die Füße (kein Durchrutschen). Rückstoß 70 + 170 × Nähe (Wasser ist Absicht, aber nicht zu leicht). Vorschau nur kurz ohne Wind. 30 s pro Zug. Gegner-Namen zufällig aus `FOE_NAMES` (Uschi, Waldo, Wayne, Super Siggi, Ilse, Gisela, Horst; Waldo/Wayne öfter), ab Runde 3 zu 45 % Hornisse. Gegen Wespen (Rangliste): Gegner-HP 50 + 15 × Runde, rechnet alle Würfe für Topf und Pollenbombe durch (`simulateBomb` mit Abprallen), nimmt die Bombe wenn der Topf nicht durchkommt oder zu 30 % zur Abwechslung, baut bei ≤ 60 % Leben zu 50 % eine Wabenmauer (statt zu werfen), zielt mit Streuung (wird je Runde genauer; Runde 1 ×1,7, Runde 2 ×1,35 ungenauer), Schaden × 5 Pkt, Volltreffer +100, Sieg +300 × Runde, du heilst 30 je Runde. Zu zweit: Biene gegen Hummel, wer zuerst 2 Runden gewinnt, `finish(0, {headline})`
+
+## Feedback-Verlauf
+(Neue Rückmeldungen des Nutzers und Entscheidungen hier mit Versionsnummer ergänzen.)
