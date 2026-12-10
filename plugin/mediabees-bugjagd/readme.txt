@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.36.3
+Stable tag: 2.37.0
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,9 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.37.0 – 10.12.2026 =
+* Neues Spiel: Beetflug. Als Biene im Schrebergarten Pollen und Blüten sammeln und zum Bienenstock bringen. Erst im Stock zählen die Punkte, volle Ladung zählt doppelt. Wespen, Opas Rasenmäher, Spinnennetze und ein Gewitter machen es schwer. Steuerung mit Maus, Pfeiltasten/WASD oder Finger auf dem Handy.
 
 = 2.36.3 – 10.12.2026 =
 * BOOM 2026: Die Helmlampe leuchtet etwas weiter (etwa 12 statt 10 Felder) und etwas breiter, in dunklen Gängen sieht man mehr. Greller wird es dabei nicht.

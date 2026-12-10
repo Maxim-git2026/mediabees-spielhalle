@@ -2,7 +2,7 @@
 
 WordPress-Plugin „MediaBees Spielhalle“ (früher „MediaBees Arcade (404)“, Ordner und IDs unverändert) für mediabees.de (WordPress + Elementor Pro).
 Es ersetzt die 404-Seite durch eine kleine Spielhalle mit Top-10-Ranglisten wie am Automaten
-und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.36.3**.
+und kann per Shortcode auch auf jeder anderen Seite stehen. Aktuelle Version: **2.37.0**.
 
 ## So sind die Notizen aufgeteilt (bitte einhalten)
 Diese Datei wird in **jedem** Chat geladen und soll deshalb kurz bleiben. Details stehen in eigenen Dateien:
@@ -96,10 +96,12 @@ Die IDs sind fest, weil die Ranglisten daran hängen. Nur die Titel dürfen sich
 | blitz | Bienen-Blitz | Minispiel-Sammlung (WarioWare-Prinzip) | `docs/spiele/blitz.md` |
 | wimmel | Wimmelpott | Wimmelbild | `docs/spiele/wimmel.md` |
 | boom | BOOM 2026 | Ich-Shooter unter Tage (Raycaster) | `src/boom/CLAUDE.md` |
+| beetflug | Beetflug | Sammeln und Abliefern im Schrebergarten | `docs/spiele/beetflug.md` |
 
 ### Offene Playtests (Nutzer testet als Nächstes, danach Feedback einarbeiten)
 - **Feedback-Paket 2.20.0 eingebaut** (Pollenpfad 4 Wespen, Solitär-Löser, Honigknaller Ecken/Bomben/Extras/Leben, Flipper Tor/Honigsaft/Kugel, Wurfduell Abbruch/Mauer-Klick): Nutzer testet nach.
 - **Honigdieb** (2.19.4): Handy-Steuerung jetzt links halten = ducken, rechts = springen (Feedback). Testen, ob das so passt.
+- **Beetflug** (2.37.0): neu, vom Nutzer als Testdatei geliefert und eingebaut. Nutzer testet.
 - **Bienen-Blitz** (2.21.x) und **Wimmelpott** (2.22.0): neu, Nutzer testet.
 - **Käfer-Jagd**: Philipp steckt hinter keinem der Spitznamen („Die Maschine“, „Sprücheklopfer“, „Allesmacher“ bleiben). Philipp nicht in Sprüche aufnehmen. Offen: welche Kolleginnen/Kollegen neu dazukommen (Nutzer liefert Namen/Spitznamen).
 - **Wespennest**: nie gezieltes Feedback bekommen.
@@ -116,5 +118,5 @@ Gestrichen: Bubble Ball, Schach.
 ## Texte
 Alle Texte (Ranglisten-Titel, Starttexte, Sprüche) hat der Nutzer in 2.23.0 selbst überarbeitet (Datei „Spielhalle-Sprueche“). Bei neuen Sprüchen den Ton beibehalten:
 Ranglisten-Titel männlich/neutral formuliert, Bienenstich = Gamer-Sprache, Solitär = Büro, A40 = Fahrschule/Versicherung, Abriss = Baustelle,
-Revierflug = Fliegerei, Bienentanz = Party, Invasion = Sci-Fi, Pollenrausch = Spielhalle/Essen, Wimmelpott = Suchen/Brille.
+Revierflug = Fliegerei, Beetflug = Kleingartenverein, Bienentanz = Party, Invasion = Sci-Fi, Pollenrausch = Spielhalle/Essen, Wimmelpott = Suchen/Brille.
 Die Liste lässt sich jederzeit neu erzeugen (alle `ranks`, `startText`, `cta` und Sprüche aus `src/`).

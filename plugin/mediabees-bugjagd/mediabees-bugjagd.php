@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MediaBees Spielhalle
  * Description: Einbinden per Shortcode [mediabees_arcade], optional spiel="flitzer". Gibt es keine Elementor-404-Vorlage, zeigt die 404-Seite automatisch die Spielhalle.
- * Version: 2.36.3
+ * Version: 2.37.0
  * Author: MediaBees
  * Author URI: https://mediabees.de
  * Requires at least: 6.0
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MBBJ_VERSION', '2.36.3' );
+define( 'MBBJ_VERSION', '2.37.0' );
 define( 'MBBJ_FILE', __FILE__ );
 define( 'MBBJ_TOP', 10 ); // Wie am Automaten: Nur die Top 10 werden gespeichert.
 
@@ -64,6 +64,7 @@ function mbbj_games() {
 		'blitz'    => array( 'title' => 'Bienen-Blitz', 'min_age' => 8, 'max_score' => 500000, 'sec_per_point' => 0.002 ),
 		'wimmel'   => array( 'title' => 'Wimmelpott', 'min_age' => 10, 'max_score' => 500000, 'sec_per_point' => 0.002 ),
 		'boom'     => array( 'title' => 'BOOM 2026', 'min_age' => 20, 'max_score' => 600000, 'sec_per_point' => 0.001 ),
+		'beetflug' => array( 'title' => 'Beetflug', 'min_age' => 5, 'max_score' => 300000, 'sec_per_point' => 0.004 ),
 	);
 }
 
@@ -306,7 +307,7 @@ add_shortcode( 'mediabees_bugjagd', 'mbbj_render' ); // alter Name aus Version 1
 
 /**
  * Shortcode [mediabees_arcade]
- * spiel="polonaise" Dieses Spiel ist beim Laden ausgewählt (bugjagd = Käfer-Jagd, wespen = Bienenstich, revier = Revierflug, polonaise = Bienentanz, flitzer = A40-Flitzer, abriss = Website-Abriss, nester = Wespennest, wacht = Wespen-Invasion, pfad = Pollenrausch, wabenbau = Wabenbau, solitaer = Bienen-Solitär, hopser = Hummelhopser, honigdieb = Honigdieb, knaller = Bombenstimmung, flipper = Honigflipper, wurf = Haldenduell, blitz = Bienen-Blitz, wimmel = Wimmelpott, boom = BOOM 2026).
+ * spiel="polonaise" Dieses Spiel ist beim Laden ausgewählt (bugjagd = Käfer-Jagd, wespen = Bienenstich, revier = Revierflug, polonaise = Bienentanz, flitzer = A40-Flitzer, abriss = Website-Abriss, nester = Wespennest, wacht = Wespen-Invasion, pfad = Pollenrausch, wabenbau = Wabenbau, solitaer = Bienen-Solitär, hopser = Hummelhopser, honigdieb = Honigdieb, knaller = Bombenstimmung, flipper = Honigflipper, wurf = Haldenduell, blitz = Bienen-Blitz, wimmel = Wimmelpott, boom = BOOM 2026, beetflug = Beetflug).
  */
 function mbbj_render( $atts = array() ) {
 	// "intro" wird seit 2.7.0 ignoriert (kein 404-Kopf mehr), bleibt aber erlaubt, damit alte Shortcodes nicht brechen.

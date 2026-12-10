@@ -1,0 +1,15 @@
+# Beetflug (ID `beetflug`)
+
+Code: `src/games/beetflug.js`, Kachel: `src/tiles/20-beetflug.js`. Allgemeine Regeln und Ablauf stehen in `CLAUDE.md` im Hauptordner.
+
+## Spielprinzip und Details
+Sammeln und Abliefern im Schrebergarten (von oben). Die Biene fliegt zu Maus/Finger (Halten) oder per Pfeiltasten/WASD. Pollen +10, Blüte +15, Prachtblume +40 (kurz offen), Honigtropfen. Gesammeltes landet im **Honigmagen** (Ring um die Biene, max. 12) und zählt erst, wenn es im Stock abgeliefert ist; volle Ladung zählt doppelt. Schnell hintereinander sammeln = Kette ×2 bis ×5. Gelée Royale = 5 s Turbo, Extra-Leben (Herz) etwa jede Minute. 3 Leben: Wespe oder Rasenmäher (fährt mit Warnpiepen über den Rasenstreifen) = Leben weg und Magen leer. Spinnennetze kleben kurz fest.
+Ablauf ohne Zeitlimit: Sonntagmorgen (ruhig, 25 s) → Grillnachmittag (Wespen, Opa mäht) → Gewitter ab 85 s (Platzregen, nur Sicht um die Biene, Blitze) → ab 145 s Zugaben alle 20 s (bis 7 Wespen).
+Ranglisten-Ton: Kleingartenverein (Unkrautzupfer bis Ehrenmitglied).
+
+## Herkunft
+Vom Nutzer als fertige Testdatei `beetflug-test.html` geliefert (mit nachgebautem Kern als Testbühne). In 2.37.0 unverändert übernommen: Kachel-Teil → `src/tiles/20-beetflug.js`, Spiel-Teil → `src/games/beetflug.js` (nur die Testhilfe `_debug` entfernt). Server: `min_age` 5, `max_score` 300000, `sec_per_point` 0.004 (geschätzt, nach echten Bestwerten anpassen).
+
+## Feedback-Verlauf
+(Neue Rückmeldungen des Nutzers und Entscheidungen hier mit Versionsnummer ergänzen.)
+- 2.37.0: eingebaut, Nutzer testet.
