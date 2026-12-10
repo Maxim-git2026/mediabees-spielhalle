@@ -280,6 +280,12 @@
     exit: 'Du kletterst die Fahrten im Wetterschacht hoch …',
     boss: { x: 27.5, y: 19.5, r: 2.6 },
     pumps: [[59, 26, 1], [43, 2, 2]],
+    /* Flutschotte vor dem tiefen Wasser (gehen auf, wenn die Pumpe der Gruppe gelaufen ist) */
+    flood: [[37, 20], [38, 20], [37, 28], [38, 28], [13, 11], [13, 12], [22, 11], [22, 12]],
+    /* Hinterhalt beim Aufheben der blauen Marke: Nischen brechen auf [x, y, Gegner, Richtung zum Raum] */
+    ambush: { key: 'blue', msg: 'Hinterhalt! Die Wände waren hohl.', cells: [[6, 2, 8, 0, 1], [10, 2, 4, 0, 1], [13, 7, 3, -1, 0]] },
+    /* Füllort sieht anders aus als auf der 3. Sohle: Tübbing-Ringe und Holz am Bremsberg */
+    retex: [[0, 28, 15, 38, 'B', 'tub'], [1, 38, 7, 42, 'K', 'W']],
     map: [
       '############################################################',
       '############################################################',
@@ -292,7 +298,7 @@
       '##...........##########################M.5.....M#####B.....B',
       '##.f....l....##########################MJ.....kM#####Bl..1jB',
       '##...5.......VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVDVVVVVVVVVV.....B',
-      '##..5...7..g.............gl....1....f....l..2..l..a..+.....B',
+      '##..5...7..g.............gl....1....f....l..4..l..a..+.....B',
       '##J.........k.......l........f...gl....k........3..l.V..k..B',
       '#############VVVVVVVVVVVVVVSVVVVVVVVV..VVVVVVVVVVVVVVV.1..lB',
       '###########################.########V..V#############B.....B',
@@ -303,21 +309,21 @@
       'W.o..A...uu.o.W#####.......q.......#Vh.V####################',
       'W.............W#####...............#V..V####################',
       'W..s...l...s..W#####..#.........#..#V..V####################',
-      'W.............W#####...............#V..V####################',
+      'W........6....W#####...............#V..V####################',
       'W.J.......i...W#####...............#V..V########MMMMMMMMMMMM',
       'W...i.......C.W#####...............#V..V########M..........M',
       'W.......s.....W#####.l...........l.#V..V########M.f......5.M',
-      'W......l..2...W###########QQQ#######V..V########M..........N',
+      'W...66.l..2...W###########QQQ#######V..V########M..........N',
       'W.o.........o.W#########.......#####V..V########Mo...1..2..M',
       'BBBPBBBDBBBPBBBB########.k.t.k.##VVVV..VVVV#####M.l........M',
       'B............n.B########.......##V........V#####M..........M',
-      'B.s.l........a.B#################V.f...2..V#####M........l.M',
+      'B.f.l........a.B#################V.f...2..V#####M........l.M',
       'B...........1..B#################V..l...l.VVVVVVM..i.J..i..M',
       'B..............BVVVVVVVVVVVVVVVVVV..........x.........A....M',
       'B......l............f.a...1.h..gl.............x......U...3.M',
       'B...1.............l.....gl...f............VVVVVVV..........M',
       'B.........2.l..BVVVVVVVVVVVVVVVVVV..g.....V#####M.l........M',
-      'B.j...c......s.B#################V.3....f.V#####M..2.....l.M',
+      'B.j...c......g.B#################V.3....f.V#####M..4.....l.M',
       'B.n............B#################Vj......cV#####M.....1....M',
       'BBKKDKKBBBBBBBBB#################VVVVVVVVVV#####M.........oM',
       '##K...K#########################################M.7..l...f.M',
@@ -402,15 +408,15 @@
       '.....................................11.....................',
       '.....................................11.....................',
       '.....................................11.....................',
-      '..................................~~~~~~~~..........1111....',
-      '..................................~~~~~~~~..........1111....',
-      '..................................~~~~~~~~..........1111....',
-      '..................................~~~~~~~~eeeeeee...1111....',
-      '...............~~~~~~~~~~~~~~~~~~~~~~~~~~~eeeeeee...1111....',
-      '...............~~~~~~~~~~~~~~~~~~~~~~~~~~~..........1111....',
-      '..................................~~~~~~~~..................',
-      '..................................~~~~~~~~..................',
-      '..................................~~~~~~~~..................',
+      '.~~~~~~~~~~~~~~...................~~~~~~~~..........1111....',
+      '.~~~~~~~~~~~~~~...................~~~~~~~~..........1111....',
+      '.~~~~~~~~~~~~~~...................~~~~~~~~..........1111....',
+      '.~~~~~~~~~~~~~~...................~~~~~~~~eeeeeee...1111....',
+      '.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~eeeeeee...1111....',
+      '.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..........1111....',
+      '.~~~~~~~~~~~~~~...................~~~~~~~~..................',
+      '.~~~~~~~~~~~~~~...................~~~~~~~~..................',
+      '.~~~~~~~~~~~~~~...................~~~~~~~~..................',
       '............................................................',
       '............................................................',
       '............................................................',
@@ -421,8 +427,8 @@
     /* Zonen: c Korb, f Füllort, m Magazin, q Richtstrecke, k Kreuzung, n Nordstrecke/Querschlag, e Strom-Strecke, p Pumpenhalle, u Pumpenstube,
        o Alter Abbau, a Krötenarena, d Krötenloch, w Wetterschacht, g Geheim, r Fels */
     zones: {
-      c: { light: 0.42, tint: [1, 1, 1], floor: 'gitter', ceil: 'gitter' },
-      f: { light: 0.5, tint: [1.05, 1, 0.95], floor: 'beton', ceil: 'traeger' },
+      c: { light: 0.34, tint: [1.12, 0.98, 0.82], floor: 'dielen', ceil: 'balken' },
+      f: { light: 0.36, tint: [0.82, 1.05, 1.12], floor: 'beton', ceil: 'fels', flicker: true },
       m: { light: 0.36, tint: [1.12, 0.98, 0.82], floor: 'dielen', ceil: 'balken' },
       q: { light: 0.12, tint: [0.85, 1, 1.15], floor: 'erde', ceil: 'fels' },
       k: { light: 0.22, tint: [0.88, 1, 1.12], floor: 'beton', ceil: 'fels' },
@@ -754,6 +760,51 @@
       g.fillStyle = '#4A5058'; g.fillRect(0, 6, TS, 4); g.fillRect(0, 50, TS, 4);
       for (var k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#141414' : '#FDC506'; g.fillRect(k * 8, 0, 8, 4); }
       for (var s = 2; s < TS; s += 8) { g.fillStyle = '#C9CED6'; g.beginPath(); g.moveTo(s, 64); g.lineTo(s + 3, 64); g.lineTo(s + 1.5, 58); g.fill(); }
+    });
+    /* 2. Sohle: Tübbing (gusseiserne Ringe im abgesoffenen Füllort) – rostig, Flansche mit Schrauben, unten Wasserlinie und Algen */
+    T.tub = texCanvas(function (g, rg) {
+      g.fillStyle = '#4A3A30'; g.fillRect(0, 0, TS, TS);
+      for (var py = 0; py < 2; py++) for (var px = 0; px < 2; px++) {
+        var ox = px * 32, oy = py * 32;
+        g.fillStyle = '#5E4636'; g.fillRect(ox + 3, oy + 3, 26, 26);
+        g.fillStyle = '#6E5442'; g.fillRect(ox + 6, oy + 6, 20, 20);
+        g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(ox + 6, oy + 24, 20, 2); g.fillRect(ox + 24, oy + 6, 2, 20);
+        g.fillStyle = '#2E241E'; g.fillRect(ox, oy, 32, 3); g.fillRect(ox, oy, 3, 32);
+        for (var b = 0; b < 3; b++) { rivet(g, ox + 7 + b * 9, oy); rivet(g, ox, oy + 7 + b * 9); }
+      }
+      noise(g, rg, 500, ['#8A4A22', '#A0582A', '#3A2A22', '#6A3A1E'], 0.5);
+      /* Roststreifen nach unten */
+      for (var s = 0; s < 7; s++) { var sx = Math.floor(rg() * TS), sl = 8 + rg() * 26; g.fillStyle = 'rgba(160,80,30,0.45)'; g.fillRect(sx, 4 + rg() * 10, 1 + (rg() < 0.4 ? 1 : 0), sl); }
+      /* Wasserlinie: unten nass und dunkler, Algen am Rand */
+      g.fillStyle = 'rgba(10,30,35,0.45)'; g.fillRect(0, 46, TS, 18);
+      g.fillStyle = 'rgba(140,200,190,0.5)'; g.fillRect(0, 45, TS, 1);
+      for (var a = 0; a < 40; a++) { g.fillStyle = rg() < 0.5 ? '#3E6A3A' : '#5A8A3E'; g.fillRect(Math.floor(rg() * TS), 44 + Math.floor(rg() * 6), 2, 1 + Math.floor(rg() * 3)); }
+    });
+    /* 2. Sohle: Flutschott – Stahltür mit Bullauge, dahinter steht das Wasser bis oben. Geht erst auf, wenn abgepumpt ist */
+    T.F = texCanvas(function (g, rg) {
+      g.fillStyle = '#3E454C'; g.fillRect(0, 0, TS, TS);
+      g.fillStyle = '#525A63'; g.fillRect(3, 3, 58, 58);
+      g.fillStyle = '#2E3439'; g.fillRect(3, 30, 58, 2);
+      /* Bullauge: Wasser bis zum Rand, Luftblasen, Wellenlinie ganz oben */
+      g.beginPath(); g.arc(32, 17, 11, 0, TAU); g.fillStyle = '#20262B'; g.fill();
+      g.save(); g.beginPath(); g.arc(32, 17, 8.5, 0, TAU); g.clip();
+      g.fillStyle = '#0E4A66'; g.fillRect(20, 6, 24, 24); g.fillStyle = '#1C6E8E'; g.fillRect(20, 6, 24, 4);
+      g.fillStyle = '#5FC4E6'; for (var wx = 20; wx < 44; wx += 4) g.fillRect(wx, 9 + ((wx / 4) % 2), 3, 1);
+      g.fillStyle = 'rgba(190,240,255,0.8)'; [[28, 22, 1.6], [34, 18, 1.2], [30, 14, 1], [36, 24, 1.8]].forEach(function (b) { g.beginPath(); g.arc(b[0], b[1], b[2], 0, TAU); g.fill(); });
+      g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(26, 11, 3, 6);
+      g.restore();
+      g.beginPath(); g.arc(32, 17, 10, 0, TAU); g.lineWidth = 2; g.strokeStyle = '#9AA3AD'; g.stroke();
+      for (var a = 0; a < 8; a++) rivet(g, 32 + Math.cos(a / 8 * TAU) * 12.5, 17 + Math.sin(a / 8 * TAU) * 12.5);
+      /* Schild */
+      g.fillStyle = '#FDC506'; g.fillRect(9, 35, 46, 15); g.fillStyle = '#1A1A1A'; g.fillRect(9, 35, 46, 1); g.fillRect(9, 49, 46, 1);
+      pixText(g, 'HOCHWASSER', 32, 37, 1, '#1A1A1A', 'center');
+      pixText(g, 'GESPERRT', 32, 43, 1, '#B3261E', 'center');
+      /* Riegel mit Kette */
+      g.fillStyle = '#B3261E'; g.fillRect(48, 24, 10, 4); g.fillStyle = '#2A2E33'; g.fillRect(56, 22, 3, 8);
+      for (var k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#141414' : '#FDC506'; g.fillRect(k * 8, 54, 8, 7); }
+      [[5, 5], [56, 5], [5, 56], [56, 56]].forEach(function (p) { rivet(g, p[0], p[1]); });
+      noise(g, rg, 160, ['#2A2E33', '#5A6A70', '#3A5A50'], 0.35);
+      g.fillStyle = 'rgba(70,110,90,0.35)'; for (var d = 0; d < 6; d++) g.fillRect(4 + d * 10 + rg() * 4, 61, 3, 3);
     });
     /* Krötentor: bemooster Fels mit Schleim, öffnet sich nur, wenn die Kröte kommt */
     T.Q = texCanvas(function (g, rg) {
@@ -1155,11 +1206,31 @@
       };
     }) };
     S.kroete.fly = S.kroete.ph[0].fly;
+    /* Besiegte Kröte: kippt um und bleibt auf dem Rücken liegen (Bauch oben, Beine in der Luft, Kreuzaugen, Zunge hängt raus). Kein Platzen */
     S.kroete.die = [0, 1, 2].map(function (k) { return spr(96, 80, function (g) {
-      var rg = art.rng(40 + k), r = 18 + k * 12;
-      ell(g, 48, 50, r * 1.3, r * 0.9, 'rgba(150,220,235,' + (0.85 - k * 0.2) + ')');
-      for (var i = 0; i < 26; i++) { var a = rg() * TAU, d = rg() * r * 1.3; g.fillStyle = ['#5A8A2E', '#D9B21E', '#D2462E', '#FFFFFF'][i % 4]; g.fillRect(48 + Math.cos(a) * d, 50 + Math.sin(a) * d * 0.7, 3 + rg() * 3, 3 + rg() * 3); }
-      if (k === 2) { ell(g, 48, 74, 34, 6, 'rgba(110,150,60,0.9)', 'rgba(0,0,0,0.4)', 1); ell(g, 36, 72, 6, 4, '#F2B83A', '#3A2008', 1); ell(g, 60, 72, 6, 4, '#F2B83A', '#3A2008', 1); }
+      var C = TOAD_COL[0], up = k === 0 ? -10 : 0, leg = k === 0 ? 0.5 : 1;
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      if (k > 0) ell(g, 48, 77, 40, 4, 'rgba(0,0,0,0.35)');
+      /* Beine in die Luft (hinten lang und geknickt, vorne kurz) */
+      [-1, 1].forEach(function (sd) {
+        g.strokeStyle = C[1]; g.lineWidth = 9; g.beginPath(); g.moveTo(48 + sd * 26, 62 + up); g.lineTo(48 + sd * 36, 50 + up - 10 * leg); g.lineTo(48 + sd * 30, 38 + up - 14 * leg); g.stroke();
+        g.strokeStyle = C[0]; g.lineWidth = 6; g.stroke();
+        ell(g, 48 + sd * 30, 36 + up - 14 * leg, 6, 3, C[3], C[1], 1.5);
+        g.strokeStyle = C[1]; g.lineWidth = 6; g.beginPath(); g.moveTo(48 + sd * 12, 56 + up); g.lineTo(48 + sd * 14, 44 + up - 6 * leg); g.stroke();
+        g.strokeStyle = C[0]; g.lineWidth = 3.5; g.stroke();
+        ell(g, 48 + sd * 14, 43 + up - 6 * leg, 4, 2.2, C[3], C[1], 1.2);
+      });
+      /* Bauch nach oben */
+      ell(g, 48, 64 + up, 38, 14, C[0], C[1], 2.5);
+      ell(g, 48, 60 + up, 30, 10, C[2], C[1], 1.5);
+      g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(34, 55 + up, 12, 2);
+      /* Kopf liegt vorne: Kreuzaugen, Zunge hängt raus */
+      [-1, 1].forEach(function (sd) {
+        var ex = 48 + sd * 15, ey = 72 + up;
+        ell(g, ex, ey, 7, 5, C[0], C[1], 1.8);
+        g.strokeStyle = '#1A1A1A'; g.lineWidth = 2; g.beginPath(); g.moveTo(ex - 3, ey - 2.5); g.lineTo(ex + 3, ey + 2.5); g.moveTo(ex + 3, ey - 2.5); g.lineTo(ex - 3, ey + 2.5); g.stroke();
+      });
+      ell(g, 50, 77 + up, 5, 3, '#FF7AA8', '#C04070', 1.2);
     }); });
     /* Zunge (rosa Kugelkette), Spritzer, Funken, Rakete */
     S.zunge = spr(16, 16, function (g) { ell(g, 8, 8, 7, 7, '#FF7AA8', '#C04070', 1.2); ell(g, 6, 6, 2, 1.5, 'rgba(255,255,255,0.7)'); });
@@ -1524,7 +1595,7 @@
     return {
       settings: vols,
       motor: motor,
-      brummerShot: function () { noise(0.05, 'highpass', 2600, 900, 0.26); tone('square', 170, 60, 0.05, 0.12); },
+      brummerShot: function () { noise(0.05, 'highpass', 2600, 900, 0.19); tone('square', 170, 60, 0.05, 0.085); },
       hammerHit: function () { noise(0.07, 'bandpass', 1600, 500, 0.32, 0, 0, 2); tone('square', 140, 70, 0.05, 0.14); },
       /* Aufseher dreht die Minigun hoch: Heulen, das immer höher wird (Warnung!) */
       foeSpin: function (pan, vol, dur) { tone('sawtooth', 70, 420, dur, 0.16 * vol, 0, pan); tone('square', 140, 840, dur, 0.06 * vol, 0, pan); },
@@ -1973,9 +2044,34 @@
             }
           }
         }
+        /* Andere Wandfarbe in einem Bereich: retex = [x0, y0, x1, y1, Wandzeichen, Textur] */
+        (lv.retex || []).forEach(function (r) {
+          for (var ry = r[1]; ry <= r[3]; ry++) for (var rx = r[0]; rx <= r[2]; rx++) { var ri = ry * MW + rx; if (L.solid[ri] && lv.map[ry][rx] === r[4]) L.tex[ri] = TX[r[5]]; }
+        });
+        /* Flutschotte: Stahltüren vor tiefem Wasser, gehen erst auf, wenn die Pumpe ihrer Gruppe gelaufen ist */
+        (lv.flood || []).forEach(function (fp) {
+          var fx = fp[0], fy = fp[1], fi = fy * MW + fx;
+          function blk(xx, yy) { var ch = lv.map[yy][xx]; return WALLS.indexOf(ch) >= 0 || (lv.flood || []).some(function (q) { return q[0] === xx && q[1] === yy; }); }
+          var fhz = blk(fx - 1, fy) && blk(fx + 1, fy);
+          L.door[fi] = { x: fx, y: fy, i: fi, kind: 'F', group: L.wgrp[fi] || fp[2] || 1, hz: fhz, open: 0, state: 0, timer: 0, tex: TX.F, jamb: TX.J, found: false };
+        });
         lamps.forEach(function (l) { addLamp(l[0], l[1]); });
         L.lightT = 0;
         computeFlow();
+      }
+      /* Hinterhalt: nach dem Aufheben brechen Wandnischen auf und Gegner kommen heraus (cells = [x, y, Gegner, Nachbarfeld dx, dy]) */
+      function springAmbush(am) {
+        L.ambushed = true;
+        am.cells.forEach(function (c, n) {
+          var x = c[0], y = c[1], i = y * L.MW + x, j = (y + c[4]) * L.MW + x + c[3];
+          L.solid[i] = 0; L.tex[i] = null; L.zone[i] = L.zone[j]; L.ftex[i] = L.ftex[j]; L.ctex[i] = L.ctex[j]; L.lampL[i] = L.lampL[j]; L.seen[i] = 1;
+          var f = newFoe(c[2], x + 0.5, y + 0.5); f.z = f.d.z; L.foes.push(f); L.killsTotal++;
+          wake(f, 0.35 + n * 0.15);
+          for (var k = 0; k < 5; k++) addFx('puff', x + 0.5 + rnd(-0.4, 0.4) + c[3] * 0.5, y + 0.5 + rnd(-0.4, 0.4) + c[4] * 0.5, rnd(0.1, 0.8), 0.6);
+        });
+        computeFlow();
+        au.gate(); if (!ctx.reduce) { ctx.fx.shake(0.6, 6); }
+        msg(am.msg || 'Hinterhalt!', '#FF7A6B'); quip('HINTERHALT!', '#FF5A4C');
       }
       function addLamp(lx, ly) {
         for (var y = Math.max(0, ly - 5); y <= Math.min(L.MH - 1, ly + 5); y++) for (var x = Math.max(0, lx - 5); x <= Math.min(L.MW - 1, lx + 5); x++) {
@@ -2104,6 +2200,7 @@
       /* ---------------------------------------------------------------- Türen, Schalter, Geheimnisse */
       function openDoor(d, byFoe, byScript) {
         /* Krötentor und Gittertor bewegt nur der Bosskampf */
+        if (d.kind === 'F' && !byScript) { if (!byFoe && st.lockMsgT <= 0) { msg('Flutschott! Dahinter steht das Wasser bis unter die Decke. Erst abpumpen.', '#7FD3FF'); au.locked(); st.lockMsgT = 1.6; } return false; }
         if ((d.kind === 'Q' || d.kind === '!') && !byScript) { if (!byFoe && d.kind === '!' && st.lockMsgT <= 0) { msg('Das Gitter rührt sich nicht.', '#FF7A6B'); au.locked(); st.lockMsgT = 1.2; } return false; }
         if (d.state === 1 || d.open > 0.95) { d.timer = 4; return true; }
         var need = d.kind === 'R' ? 'red' : d.kind === 'Y' ? 'yellow' : d.kind === '+' ? 'blue' : null;
@@ -2189,7 +2286,7 @@
         } else if (k.weapon !== undefined && used) { /* nur Munition */ }
         if (k.berserk) { P.berserk = 1; P.rageT = 20; used = true; P.want = 0; au.gong(); if (!ctx.reduce) ctx.fx.flash('229,50,45', 0.6); quip('BERSERKER!', '#FF5A4C'); }
         if (k.lamp) { P.lamp = true; used = true; }
-        if (k.key) { P.keys[k.key] = true; used = true; au.keyGet(); }
+        if (k.key) { P.keys[k.key] = true; used = true; au.keyGet(); if (LEVELS[L.n].ambush && LEVELS[L.n].ambush.key === k.key && !L.ambushed) springAmbush(LEVELS[L.n].ambush); }
         if (k.pts) addScore(k.pts);
         if (!used) return false;
         msg(k.msg);
@@ -2441,7 +2538,7 @@
       }
       function killFoe(f, src) {
         f.state = 'dying'; f.dieT = 0;
-        var sp = spatial(f.x, f.y); au.splat(sp.pan, sp.vol); au.gibs(sp.pan, sp.vol * 0.6);
+        var sp = spatial(f.x, f.y); if (f.d.boss) { au.croak(sp.pan, sp.vol, 0); au.thud(sp.pan, 1); } else { au.splat(sp.pan, sp.vol); au.gibs(sp.pan, sp.vol * 0.6); }
         f.deadAt = L.time;
         /* Wiederbelebte Wespen (Malocher) zählen nicht und geben weder Punkte noch Beute */
         if (!f.revived) L.kills++;
@@ -2801,7 +2898,7 @@
         /* Türen */
         for (var k in L.door) {
           var d = L.door[k]; if (!d) continue;
-          if (d.state === 1) { d.open = Math.min(1, d.open + dt * 1.6); if (d.open >= 1 && d.kind !== 'S' && d.kind !== 'Q' && d.kind !== '!') { d.timer -= dt; if (d.timer <= 0 && !occupied(d)) { d.state = 0; var s2 = spatial(d.x + 0.5, d.y + 0.5); au.door(s2.pan, s2.vol * 0.7); } } }
+          if (d.state === 1) { d.open = Math.min(1, d.open + dt * 1.6); if (d.open >= 1 && d.kind !== 'S' && d.kind !== 'Q' && d.kind !== '!' && d.kind !== 'F') { d.timer -= dt; if (d.timer <= 0 && !occupied(d)) { d.state = 0; var s2 = spatial(d.x + 0.5, d.y + 0.5); au.door(s2.pan, s2.vol * 0.7); } } }
           else if (d.open > 0) { d.open = Math.max(0, d.open - dt * 1.6); if (occupied(d)) d.state = 1; }
         }
         /* Türen, die der Bosskampf zuhält */
@@ -2820,8 +2917,11 @@
           lo.gT = (lo.gT || 0) - dt; if (lo.gT <= 0) { lo.gT = 0.5; au.gurgle(); }
           if (lo.t >= 3) {
             for (var wi = 0; wi < L.water.length; wi++) if (L.water[wi] === 2 && L.wgrp[wi] === lo.group) L.water[wi] = 1;
+            var opened = false;
+            for (var fk in L.door) { var fd = L.door[fk]; if (fd && fd.kind === 'F' && fd.group === lo.group && fd.state === 0) { fd.state = 1; opened = true; } }
+            if (opened) { au.gate(); if (!ctx.reduce) ctx.fx.shake(0.3, 2); }
             L.lowering.splice(lw, 1); L.lowK[lo.group] = 0; computeFlow();
-            msg('Das Wasser ist abgepumpt. Jetzt kann man durchwaten.', '#7FD3FF');
+            msg(opened ? 'Abgepumpt! Die Flutschotte gehen auf.' : 'Das Wasser ist abgepumpt. Jetzt kann man durchwaten.', '#7FD3FF');
           }
         }
         /* Kabel im Wasser sprühen Funken, solange Strom drauf ist */
@@ -3005,8 +3105,8 @@
             var dr = L.door[ci];
             if (dr) {
               var t, hh;
-              if (dr.hz) { t = (my + 0.5 - P.y) / rdy; hh = P.x + rdx * t; if (t > 0 && Math.floor(hh) === mx && hh - mx >= dr.open) { dist = t; u = hh - mx - dr.open; tex2 = dr.tex; hx = hh; hy = my + 0.5 - sy * 0.02; hit = true; side = 1; break; } }
-              else { t = (mx + 0.5 - P.x) / rdx; hh = P.y + rdy * t; if (t > 0 && Math.floor(hh) === my && hh - my >= dr.open) { dist = t; u = hh - my - dr.open; tex2 = dr.tex; hx = mx + 0.5 - sx * 0.02; hy = hh; hit = true; side = 0; break; } }
+              if (dr.hz) { t = (my + 0.5 - P.y) / rdy; hh = P.x + rdx * t; if (t > 0 && Math.floor(hh) === mx && hh - mx >= dr.open) { dist = t; u = hh - mx - dr.open; if (rdy > 0) u = 1 - u; tex2 = dr.tex; hx = hh; hy = my + 0.5 - sy * 0.02; hit = true; side = 1; break; } }
+              else { t = (mx + 0.5 - P.x) / rdx; hh = P.y + rdy * t; if (t > 0 && Math.floor(hh) === my && hh - my >= dr.open) { dist = t; u = hh - my - dr.open; if (rdx < 0) u = 1 - u; tex2 = dr.tex; hx = mx + 0.5 - sx * 0.02; hy = hh; hit = true; side = 0; break; } }
               prevDoor = dr;
             } else prevDoor = null;
           }
@@ -3079,7 +3179,7 @@
             /* Riesenkröte: Farbe je nach Wut, Sprung, Kehlsack, Zunge */
             var KS = SP.kroete.ph[f.ph || 0], kimg;
             if (f.dead) { kimg = SP.kroete.die[2]; }
-            else if (f.state === 'dying') kimg = SP.kroete.die[Math.min(1, Math.floor(f.dieT / 0.2))];
+            else if (f.state === 'dying') kimg = SP.kroete.die[f.dieT < 0.25 ? 0 : 1];
             else if (f.bp === 'hop') kimg = KS.jump;
             else if (f.bp === 'inflate') kimg = KS.sac[Math.min(2, Math.floor(f.bpT / f.bpDur * 3))];
             else if (f.bp === 'tongue') kimg = KS.atk;
@@ -3398,7 +3498,7 @@
         g.textBaseline = 'top'; g.textAlign = 'left';
         g.font = '900 ' + Math.round(15 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#FDC506';
         g.fillText('GRUBENPLAN · ' + L.lv.name.toUpperCase(), 14, top, cssW * (small ? 0.9 : 0.45));
-        var stats = [['Wespen', L.kills + '/' + L.killsTotal], ['Gegenstände', L.itemsGot + '/' + L.itemsTotal], ['Geheimnisse', L.secrets + '/' + L.secretsTotal], ['Zeit', fmtT(L.time)]];
+        var stats = [['Gegner', L.kills + '/' + L.killsTotal], ['Gegenstände', L.itemsGot + '/' + L.itemsTotal], ['Geheimnisse', L.secrets + '/' + L.secretsTotal], ['Zeit', fmtT(L.time)]];
         g.font = '700 ' + Math.round(12.5 * u) + 'px Poppins, sans-serif';
         var parts = stats.map(function (s) { return s[0] + ' ' + s[1]; }), line = parts.join('   ·   ');
         if (small) { g.fillStyle = '#F2E9D0'; g.fillText(line, 14, top + 22 * u, cssW - 28); }
@@ -3435,7 +3535,7 @@
         for (var k = 0; k < MW * MH; k++) {
           var d = L.door[k]; if (!d || !L.seen[k] || (d.kind === 'S' && !d.found)) continue;
           var dx = ox + d.x * cs, dy = oy + d.y * cs;
-          g.strokeStyle = d.kind === 'R' ? '#FF5A4C' : d.kind === 'Y' ? '#FDC506' : d.kind === '+' ? '#4A90FF' : d.kind === 'S' ? '#7CFF8A' : d.kind === '!' || d.kind === 'Q' ? '#9AA3AD' : '#C98A48'; g.lineWidth = lw * (d.kind === 'Y' || d.kind === '+' ? 2 : 1.4); g.beginPath();
+          g.strokeStyle = d.kind === 'R' ? '#FF5A4C' : d.kind === 'Y' ? '#FDC506' : d.kind === '+' ? '#4A90FF' : d.kind === 'S' ? '#7CFF8A' : d.kind === 'F' ? '#7FD3FF' : d.kind === '!' || d.kind === 'Q' ? '#9AA3AD' : '#C98A48'; g.lineWidth = lw * (d.kind === 'Y' || d.kind === '+' ? 2 : 1.4); g.beginPath();
           if (d.hz) { g.moveTo(dx, dy + cs / 2); g.lineTo(dx + cs, dy + cs / 2); } else { g.moveTo(dx + cs / 2, dy); g.lineTo(dx + cs / 2, dy + cs); }
           g.stroke();
         }
@@ -3833,7 +3933,7 @@
         g.font = '900 ' + Math.round(30 * u) + 'px Poppins, sans-serif'; g.lineWidth = 6; g.strokeStyle = '#120806'; g.strokeText(L.lv.name.toUpperCase(), cssW / 2, y, cssW - 20); g.fillStyle = '#FDC506'; g.fillText(L.lv.name.toUpperCase(), cssW / 2, y, cssW - 20);
         g.font = '700 ' + Math.round(14 * u) + 'px Poppins, sans-serif'; g.fillStyle = '#F2E9D0'; g.fillText('Geschafft auf „' + DIFFS[st.diff].name + '“', cssW / 2, y + 30 * u);
         var pct = function (a, b) { return b ? Math.round(a / b * 100) : 100; };
-        var rows = [['Wespen', pct(L.kills, L.killsTotal) + '%'], ['Gegenstände', pct(L.itemsGot, L.itemsTotal) + '%'], ['Geheimnisse', pct(L.secrets, L.secretsTotal) + '%'], ['Zeit', fmtT(L.time)], ['Vorgabe', fmtT(L.lv.par)]];
+        var rows = [['Gegner', pct(L.kills, L.killsTotal) + '%'], ['Gegenstände', pct(L.itemsGot, L.itemsTotal) + '%'], ['Geheimnisse', pct(L.secrets, L.secretsTotal) + '%'], ['Zeit', fmtT(L.time)], ['Vorgabe', fmtT(L.lv.par)]];
         var s = Math.max(2, Math.round(3 * u)), ry = y + 64 * u;
         rows.forEach(function (r, i) {
           if (t < 0.4 + i * 0.35) return;

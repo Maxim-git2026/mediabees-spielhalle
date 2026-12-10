@@ -2,7 +2,7 @@
 Contributors: mediabees
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.36.1
+Stable tag: 2.36.2
 License: proprietär, nur für mediabees.de
 
 Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-10-Rangliste pro Spiel.
@@ -20,6 +20,15 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 == Versionen ==
 
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
+
+= 2.36.2 – 10.12.2026 =
+* BOOM 2026, 2. Sohle: Vor dem tiefen Wasser stehen jetzt Flutschotte (Stahltür mit Bullauge und Schild „Hochwasser gesperrt“). Sie gehen erst auf, wenn die passende Pumpe gelaufen ist.
+* Wer die blaue Grubenmarke aufhebt, gerät in einen Hinterhalt: Die Wände brechen auf, ein Aufseher, eine Feuerwespe und eine Flinten-Wespe kommen heraus.
+* Auf der 2. Sohle kommen jetzt alle bisherigen Gegner vor (auch Feuerwespen, Varroa-Milben und Aufseher).
+* Neuer Anfang der 2. Sohle: Der Füllort steht knietief unter Wasser, rostige Tübbing-Wände, Holz am Bremsberg. Sieht nicht mehr aus wie die 3. Sohle.
+* Die Riesenkröte platzt nicht mehr, sie kippt um und bleibt auf dem Rücken liegen (kein Konfetti mehr in der Luft).
+* Grubenplan und Auswertung zählen „Gegner“ statt „Wespen“.
+* Der Brummer ist etwas leiser.
 
 = 2.36.1 – 10.12.2026 =
 * BOOM 2026: Die Akte zu den Sohlen heißt jetzt „Level-Akte“ und steht im Pausenmenü direkt unter der Gegner-Akte (auch im Hauptmenü).

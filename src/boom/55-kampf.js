@@ -241,7 +241,7 @@
       }
       function killFoe(f, src) {
         f.state = 'dying'; f.dieT = 0;
-        var sp = spatial(f.x, f.y); au.splat(sp.pan, sp.vol); au.gibs(sp.pan, sp.vol * 0.6);
+        var sp = spatial(f.x, f.y); if (f.d.boss) { au.croak(sp.pan, sp.vol, 0); au.thud(sp.pan, 1); } else { au.splat(sp.pan, sp.vol); au.gibs(sp.pan, sp.vol * 0.6); }
         f.deadAt = L.time;
         /* Wiederbelebte Wespen (Malocher) zählen nicht und geben weder Punkte noch Beute */
         if (!f.revived) L.kills++;
@@ -601,7 +601,7 @@
         /* Türen */
         for (var k in L.door) {
           var d = L.door[k]; if (!d) continue;
-          if (d.state === 1) { d.open = Math.min(1, d.open + dt * 1.6); if (d.open >= 1 && d.kind !== 'S' && d.kind !== 'Q' && d.kind !== '!') { d.timer -= dt; if (d.timer <= 0 && !occupied(d)) { d.state = 0; var s2 = spatial(d.x + 0.5, d.y + 0.5); au.door(s2.pan, s2.vol * 0.7); } } }
+          if (d.state === 1) { d.open = Math.min(1, d.open + dt * 1.6); if (d.open >= 1 && d.kind !== 'S' && d.kind !== 'Q' && d.kind !== '!' && d.kind !== 'F') { d.timer -= dt; if (d.timer <= 0 && !occupied(d)) { d.state = 0; var s2 = spatial(d.x + 0.5, d.y + 0.5); au.door(s2.pan, s2.vol * 0.7); } } }
           else if (d.open > 0) { d.open = Math.max(0, d.open - dt * 1.6); if (occupied(d)) d.state = 1; }
         }
         /* Türen, die der Bosskampf zuhält */
@@ -620,8 +620,11 @@
           lo.gT = (lo.gT || 0) - dt; if (lo.gT <= 0) { lo.gT = 0.5; au.gurgle(); }
           if (lo.t >= 3) {
             for (var wi = 0; wi < L.water.length; wi++) if (L.water[wi] === 2 && L.wgrp[wi] === lo.group) L.water[wi] = 1;
+            var opened = false;
+            for (var fk in L.door) { var fd = L.door[fk]; if (fd && fd.kind === 'F' && fd.group === lo.group && fd.state === 0) { fd.state = 1; opened = true; } }
+            if (opened) { au.gate(); if (!ctx.reduce) ctx.fx.shake(0.3, 2); }
             L.lowering.splice(lw, 1); L.lowK[lo.group] = 0; computeFlow();
-            msg('Das Wasser ist abgepumpt. Jetzt kann man durchwaten.', '#7FD3FF');
+            msg(opened ? 'Abgepumpt! Die Flutschotte gehen auf.' : 'Das Wasser ist abgepumpt. Jetzt kann man durchwaten.', '#7FD3FF');
           }
         }
         /* Kabel im Wasser sprühen Funken, solange Strom drauf ist */

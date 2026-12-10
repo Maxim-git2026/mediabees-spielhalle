@@ -142,8 +142,8 @@
             var dr = L.door[ci];
             if (dr) {
               var t, hh;
-              if (dr.hz) { t = (my + 0.5 - P.y) / rdy; hh = P.x + rdx * t; if (t > 0 && Math.floor(hh) === mx && hh - mx >= dr.open) { dist = t; u = hh - mx - dr.open; tex2 = dr.tex; hx = hh; hy = my + 0.5 - sy * 0.02; hit = true; side = 1; break; } }
-              else { t = (mx + 0.5 - P.x) / rdx; hh = P.y + rdy * t; if (t > 0 && Math.floor(hh) === my && hh - my >= dr.open) { dist = t; u = hh - my - dr.open; tex2 = dr.tex; hx = mx + 0.5 - sx * 0.02; hy = hh; hit = true; side = 0; break; } }
+              if (dr.hz) { t = (my + 0.5 - P.y) / rdy; hh = P.x + rdx * t; if (t > 0 && Math.floor(hh) === mx && hh - mx >= dr.open) { dist = t; u = hh - mx - dr.open; if (rdy > 0) u = 1 - u; tex2 = dr.tex; hx = hh; hy = my + 0.5 - sy * 0.02; hit = true; side = 1; break; } }
+              else { t = (mx + 0.5 - P.x) / rdx; hh = P.y + rdy * t; if (t > 0 && Math.floor(hh) === my && hh - my >= dr.open) { dist = t; u = hh - my - dr.open; if (rdx < 0) u = 1 - u; tex2 = dr.tex; hx = mx + 0.5 - sx * 0.02; hy = hh; hit = true; side = 0; break; } }
               prevDoor = dr;
             } else prevDoor = null;
           }
@@ -216,7 +216,7 @@
             /* Riesenkröte: Farbe je nach Wut, Sprung, Kehlsack, Zunge */
             var KS = SP.kroete.ph[f.ph || 0], kimg;
             if (f.dead) { kimg = SP.kroete.die[2]; }
-            else if (f.state === 'dying') kimg = SP.kroete.die[Math.min(1, Math.floor(f.dieT / 0.2))];
+            else if (f.state === 'dying') kimg = SP.kroete.die[f.dieT < 0.25 ? 0 : 1];
             else if (f.bp === 'hop') kimg = KS.jump;
             else if (f.bp === 'inflate') kimg = KS.sac[Math.min(2, Math.floor(f.bpT / f.bpDur * 3))];
             else if (f.bp === 'tongue') kimg = KS.atk;

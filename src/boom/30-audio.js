@@ -285,7 +285,7 @@
     return {
       settings: vols,
       motor: motor,
-      brummerShot: function () { noise(0.05, 'highpass', 2600, 900, 0.26); tone('square', 170, 60, 0.05, 0.12); },
+      brummerShot: function () { noise(0.05, 'highpass', 2600, 900, 0.19); tone('square', 170, 60, 0.05, 0.085); },
       hammerHit: function () { noise(0.07, 'bandpass', 1600, 500, 0.32, 0, 0, 2); tone('square', 140, 70, 0.05, 0.14); },
       /* Aufseher dreht die Minigun hoch: Heulen, das immer höher wird (Warnung!) */
       foeSpin: function (pan, vol, dur) { tone('sawtooth', 70, 420, dur, 0.16 * vol, 0, pan); tone('square', 140, 840, dur, 0.06 * vol, 0, pan); },

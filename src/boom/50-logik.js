@@ -127,9 +127,34 @@
             }
           }
         }
+        /* Andere Wandfarbe in einem Bereich: retex = [x0, y0, x1, y1, Wandzeichen, Textur] */
+        (lv.retex || []).forEach(function (r) {
+          for (var ry = r[1]; ry <= r[3]; ry++) for (var rx = r[0]; rx <= r[2]; rx++) { var ri = ry * MW + rx; if (L.solid[ri] && lv.map[ry][rx] === r[4]) L.tex[ri] = TX[r[5]]; }
+        });
+        /* Flutschotte: Stahltüren vor tiefem Wasser, gehen erst auf, wenn die Pumpe ihrer Gruppe gelaufen ist */
+        (lv.flood || []).forEach(function (fp) {
+          var fx = fp[0], fy = fp[1], fi = fy * MW + fx;
+          function blk(xx, yy) { var ch = lv.map[yy][xx]; return WALLS.indexOf(ch) >= 0 || (lv.flood || []).some(function (q) { return q[0] === xx && q[1] === yy; }); }
+          var fhz = blk(fx - 1, fy) && blk(fx + 1, fy);
+          L.door[fi] = { x: fx, y: fy, i: fi, kind: 'F', group: L.wgrp[fi] || fp[2] || 1, hz: fhz, open: 0, state: 0, timer: 0, tex: TX.F, jamb: TX.J, found: false };
+        });
         lamps.forEach(function (l) { addLamp(l[0], l[1]); });
         L.lightT = 0;
         computeFlow();
+      }
+      /* Hinterhalt: nach dem Aufheben brechen Wandnischen auf und Gegner kommen heraus (cells = [x, y, Gegner, Nachbarfeld dx, dy]) */
+      function springAmbush(am) {
+        L.ambushed = true;
+        am.cells.forEach(function (c, n) {
+          var x = c[0], y = c[1], i = y * L.MW + x, j = (y + c[4]) * L.MW + x + c[3];
+          L.solid[i] = 0; L.tex[i] = null; L.zone[i] = L.zone[j]; L.ftex[i] = L.ftex[j]; L.ctex[i] = L.ctex[j]; L.lampL[i] = L.lampL[j]; L.seen[i] = 1;
+          var f = newFoe(c[2], x + 0.5, y + 0.5); f.z = f.d.z; L.foes.push(f); L.killsTotal++;
+          wake(f, 0.35 + n * 0.15);
+          for (var k = 0; k < 5; k++) addFx('puff', x + 0.5 + rnd(-0.4, 0.4) + c[3] * 0.5, y + 0.5 + rnd(-0.4, 0.4) + c[4] * 0.5, rnd(0.1, 0.8), 0.6);
+        });
+        computeFlow();
+        au.gate(); if (!ctx.reduce) { ctx.fx.shake(0.6, 6); }
+        msg(am.msg || 'Hinterhalt!', '#FF7A6B'); quip('HINTERHALT!', '#FF5A4C');
       }
       function addLamp(lx, ly) {
         for (var y = Math.max(0, ly - 5); y <= Math.min(L.MH - 1, ly + 5); y++) for (var x = Math.max(0, lx - 5); x <= Math.min(L.MW - 1, lx + 5); x++) {
@@ -258,6 +283,7 @@
       /* ---------------------------------------------------------------- Türen, Schalter, Geheimnisse */
       function openDoor(d, byFoe, byScript) {
         /* Krötentor und Gittertor bewegt nur der Bosskampf */
+        if (d.kind === 'F' && !byScript) { if (!byFoe && st.lockMsgT <= 0) { msg('Flutschott! Dahinter steht das Wasser bis unter die Decke. Erst abpumpen.', '#7FD3FF'); au.locked(); st.lockMsgT = 1.6; } return false; }
         if ((d.kind === 'Q' || d.kind === '!') && !byScript) { if (!byFoe && d.kind === '!' && st.lockMsgT <= 0) { msg('Das Gitter rührt sich nicht.', '#FF7A6B'); au.locked(); st.lockMsgT = 1.2; } return false; }
         if (d.state === 1 || d.open > 0.95) { d.timer = 4; return true; }
         var need = d.kind === 'R' ? 'red' : d.kind === 'Y' ? 'yellow' : d.kind === '+' ? 'blue' : null;
@@ -343,7 +369,7 @@
         } else if (k.weapon !== undefined && used) { /* nur Munition */ }
         if (k.berserk) { P.berserk = 1; P.rageT = 20; used = true; P.want = 0; au.gong(); if (!ctx.reduce) ctx.fx.flash('229,50,45', 0.6); quip('BERSERKER!', '#FF5A4C'); }
         if (k.lamp) { P.lamp = true; used = true; }
-        if (k.key) { P.keys[k.key] = true; used = true; au.keyGet(); }
+        if (k.key) { P.keys[k.key] = true; used = true; au.keyGet(); if (LEVELS[L.n].ambush && LEVELS[L.n].ambush.key === k.key && !L.ambushed) springAmbush(LEVELS[L.n].ambush); }
         if (k.pts) addScore(k.pts);
         if (!used) return false;
         msg(k.msg);

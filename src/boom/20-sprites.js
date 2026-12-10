@@ -273,11 +273,31 @@
       };
     }) };
     S.kroete.fly = S.kroete.ph[0].fly;
+    /* Besiegte Kröte: kippt um und bleibt auf dem Rücken liegen (Bauch oben, Beine in der Luft, Kreuzaugen, Zunge hängt raus). Kein Platzen */
     S.kroete.die = [0, 1, 2].map(function (k) { return spr(96, 80, function (g) {
-      var rg = art.rng(40 + k), r = 18 + k * 12;
-      ell(g, 48, 50, r * 1.3, r * 0.9, 'rgba(150,220,235,' + (0.85 - k * 0.2) + ')');
-      for (var i = 0; i < 26; i++) { var a = rg() * TAU, d = rg() * r * 1.3; g.fillStyle = ['#5A8A2E', '#D9B21E', '#D2462E', '#FFFFFF'][i % 4]; g.fillRect(48 + Math.cos(a) * d, 50 + Math.sin(a) * d * 0.7, 3 + rg() * 3, 3 + rg() * 3); }
-      if (k === 2) { ell(g, 48, 74, 34, 6, 'rgba(110,150,60,0.9)', 'rgba(0,0,0,0.4)', 1); ell(g, 36, 72, 6, 4, '#F2B83A', '#3A2008', 1); ell(g, 60, 72, 6, 4, '#F2B83A', '#3A2008', 1); }
+      var C = TOAD_COL[0], up = k === 0 ? -10 : 0, leg = k === 0 ? 0.5 : 1;
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      if (k > 0) ell(g, 48, 77, 40, 4, 'rgba(0,0,0,0.35)');
+      /* Beine in die Luft (hinten lang und geknickt, vorne kurz) */
+      [-1, 1].forEach(function (sd) {
+        g.strokeStyle = C[1]; g.lineWidth = 9; g.beginPath(); g.moveTo(48 + sd * 26, 62 + up); g.lineTo(48 + sd * 36, 50 + up - 10 * leg); g.lineTo(48 + sd * 30, 38 + up - 14 * leg); g.stroke();
+        g.strokeStyle = C[0]; g.lineWidth = 6; g.stroke();
+        ell(g, 48 + sd * 30, 36 + up - 14 * leg, 6, 3, C[3], C[1], 1.5);
+        g.strokeStyle = C[1]; g.lineWidth = 6; g.beginPath(); g.moveTo(48 + sd * 12, 56 + up); g.lineTo(48 + sd * 14, 44 + up - 6 * leg); g.stroke();
+        g.strokeStyle = C[0]; g.lineWidth = 3.5; g.stroke();
+        ell(g, 48 + sd * 14, 43 + up - 6 * leg, 4, 2.2, C[3], C[1], 1.2);
+      });
+      /* Bauch nach oben */
+      ell(g, 48, 64 + up, 38, 14, C[0], C[1], 2.5);
+      ell(g, 48, 60 + up, 30, 10, C[2], C[1], 1.5);
+      g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(34, 55 + up, 12, 2);
+      /* Kopf liegt vorne: Kreuzaugen, Zunge hängt raus */
+      [-1, 1].forEach(function (sd) {
+        var ex = 48 + sd * 15, ey = 72 + up;
+        ell(g, ex, ey, 7, 5, C[0], C[1], 1.8);
+        g.strokeStyle = '#1A1A1A'; g.lineWidth = 2; g.beginPath(); g.moveTo(ex - 3, ey - 2.5); g.lineTo(ex + 3, ey + 2.5); g.moveTo(ex + 3, ey - 2.5); g.lineTo(ex - 3, ey + 2.5); g.stroke();
+      });
+      ell(g, 50, 77 + up, 5, 3, '#FF7AA8', '#C04070', 1.2);
     }); });
     /* Zunge (rosa Kugelkette), Spritzer, Funken, Rakete */
     S.zunge = spr(16, 16, function (g) { ell(g, 8, 8, 7, 7, '#FF7AA8', '#C04070', 1.2); ell(g, 6, 6, 2, 1.5, 'rgba(255,255,255,0.7)'); });

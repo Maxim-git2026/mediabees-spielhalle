@@ -176,6 +176,51 @@
       for (var k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#141414' : '#FDC506'; g.fillRect(k * 8, 0, 8, 4); }
       for (var s = 2; s < TS; s += 8) { g.fillStyle = '#C9CED6'; g.beginPath(); g.moveTo(s, 64); g.lineTo(s + 3, 64); g.lineTo(s + 1.5, 58); g.fill(); }
     });
+    /* 2. Sohle: Tübbing (gusseiserne Ringe im abgesoffenen Füllort) – rostig, Flansche mit Schrauben, unten Wasserlinie und Algen */
+    T.tub = texCanvas(function (g, rg) {
+      g.fillStyle = '#4A3A30'; g.fillRect(0, 0, TS, TS);
+      for (var py = 0; py < 2; py++) for (var px = 0; px < 2; px++) {
+        var ox = px * 32, oy = py * 32;
+        g.fillStyle = '#5E4636'; g.fillRect(ox + 3, oy + 3, 26, 26);
+        g.fillStyle = '#6E5442'; g.fillRect(ox + 6, oy + 6, 20, 20);
+        g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(ox + 6, oy + 24, 20, 2); g.fillRect(ox + 24, oy + 6, 2, 20);
+        g.fillStyle = '#2E241E'; g.fillRect(ox, oy, 32, 3); g.fillRect(ox, oy, 3, 32);
+        for (var b = 0; b < 3; b++) { rivet(g, ox + 7 + b * 9, oy); rivet(g, ox, oy + 7 + b * 9); }
+      }
+      noise(g, rg, 500, ['#8A4A22', '#A0582A', '#3A2A22', '#6A3A1E'], 0.5);
+      /* Roststreifen nach unten */
+      for (var s = 0; s < 7; s++) { var sx = Math.floor(rg() * TS), sl = 8 + rg() * 26; g.fillStyle = 'rgba(160,80,30,0.45)'; g.fillRect(sx, 4 + rg() * 10, 1 + (rg() < 0.4 ? 1 : 0), sl); }
+      /* Wasserlinie: unten nass und dunkler, Algen am Rand */
+      g.fillStyle = 'rgba(10,30,35,0.45)'; g.fillRect(0, 46, TS, 18);
+      g.fillStyle = 'rgba(140,200,190,0.5)'; g.fillRect(0, 45, TS, 1);
+      for (var a = 0; a < 40; a++) { g.fillStyle = rg() < 0.5 ? '#3E6A3A' : '#5A8A3E'; g.fillRect(Math.floor(rg() * TS), 44 + Math.floor(rg() * 6), 2, 1 + Math.floor(rg() * 3)); }
+    });
+    /* 2. Sohle: Flutschott – Stahltür mit Bullauge, dahinter steht das Wasser bis oben. Geht erst auf, wenn abgepumpt ist */
+    T.F = texCanvas(function (g, rg) {
+      g.fillStyle = '#3E454C'; g.fillRect(0, 0, TS, TS);
+      g.fillStyle = '#525A63'; g.fillRect(3, 3, 58, 58);
+      g.fillStyle = '#2E3439'; g.fillRect(3, 30, 58, 2);
+      /* Bullauge: Wasser bis zum Rand, Luftblasen, Wellenlinie ganz oben */
+      g.beginPath(); g.arc(32, 17, 11, 0, TAU); g.fillStyle = '#20262B'; g.fill();
+      g.save(); g.beginPath(); g.arc(32, 17, 8.5, 0, TAU); g.clip();
+      g.fillStyle = '#0E4A66'; g.fillRect(20, 6, 24, 24); g.fillStyle = '#1C6E8E'; g.fillRect(20, 6, 24, 4);
+      g.fillStyle = '#5FC4E6'; for (var wx = 20; wx < 44; wx += 4) g.fillRect(wx, 9 + ((wx / 4) % 2), 3, 1);
+      g.fillStyle = 'rgba(190,240,255,0.8)'; [[28, 22, 1.6], [34, 18, 1.2], [30, 14, 1], [36, 24, 1.8]].forEach(function (b) { g.beginPath(); g.arc(b[0], b[1], b[2], 0, TAU); g.fill(); });
+      g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(26, 11, 3, 6);
+      g.restore();
+      g.beginPath(); g.arc(32, 17, 10, 0, TAU); g.lineWidth = 2; g.strokeStyle = '#9AA3AD'; g.stroke();
+      for (var a = 0; a < 8; a++) rivet(g, 32 + Math.cos(a / 8 * TAU) * 12.5, 17 + Math.sin(a / 8 * TAU) * 12.5);
+      /* Schild */
+      g.fillStyle = '#FDC506'; g.fillRect(9, 35, 46, 15); g.fillStyle = '#1A1A1A'; g.fillRect(9, 35, 46, 1); g.fillRect(9, 49, 46, 1);
+      pixText(g, 'HOCHWASSER', 32, 37, 1, '#1A1A1A', 'center');
+      pixText(g, 'GESPERRT', 32, 43, 1, '#B3261E', 'center');
+      /* Riegel mit Kette */
+      g.fillStyle = '#B3261E'; g.fillRect(48, 24, 10, 4); g.fillStyle = '#2A2E33'; g.fillRect(56, 22, 3, 8);
+      for (var k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#141414' : '#FDC506'; g.fillRect(k * 8, 54, 8, 7); }
+      [[5, 5], [56, 5], [5, 56], [56, 56]].forEach(function (p) { rivet(g, p[0], p[1]); });
+      noise(g, rg, 160, ['#2A2E33', '#5A6A70', '#3A5A50'], 0.35);
+      g.fillStyle = 'rgba(70,110,90,0.35)'; for (var d = 0; d < 6; d++) g.fillRect(4 + d * 10 + rg() * 4, 61, 3, 3);
+    });
     /* Krötentor: bemooster Fels mit Schleim, öffnet sich nur, wenn die Kröte kommt */
     T.Q = texCanvas(function (g, rg) {
       g.fillStyle = '#3A3A2A'; g.fillRect(0, 0, TS, TS);
