@@ -2978,7 +2978,7 @@
         grates = []; for (var gx = 0; gx < W; gx++) grates.push([]);
         proj = (W / 2) / 0.66;
         coneX = new Float32Array(W);
-        for (var x = 0; x < W; x++) { var cx = (x - W / 2) / (W * 0.56); coneX[x] = cx * cx; }
+        for (var x = 0; x < W; x++) { var cx = (x - W / 2) / (W * 0.5); coneX[x] = cx * cx; }
       }
       var coneX = null, pdep = null, grates = [];
 
@@ -3020,8 +3020,8 @@
         LT[2] = L.vB[i0] * a + L.vB[i1] * b + L.vB[i2] * c + L.vB[i3] * d;
         return LT;
       }
-      /* Helmlampe: breiter Lichtkegel, reicht ~16 Felder weit, dazu etwas Streulicht in der Nähe (2.36.3: mehr Sicht, aber nicht greller) */
-      function lampDist(d) { return P.lamp ? 1.05 * Math.pow(clamp(1 - d / 16, 0, 1), 0.95) + 0.12 * clamp(1 - d / 6, 0, 1) : 0.35 * clamp(1 - d / 3, 0, 1); }
+      /* Helmlampe: breiter Lichtkegel, reicht ~12 Felder weit, dazu wenig Streulicht in der Nähe (2.36.3, Nutzer: 16 Felder war zu hell) */
+      function lampDist(d) { return P.lamp ? 1.05 * Math.pow(clamp(1 - d / 12, 0, 1), 1.15) + 0.05 * clamp(1 - d / 4, 0, 1) : 0.35 * clamp(1 - d / 3, 0, 1); }
       function shade(c, r, g2, b) {
         var R = (c & 255) * r, G = ((c >> 8) & 255) * g2, B = ((c >> 16) & 255) * b;
         return 0xff000000 | ((B > 255 ? 255 : B) << 16) | ((G > 255 ? 255 : G) << 8) | (R > 255 ? 255 : R);
@@ -3036,7 +3036,7 @@
         st.hor = hor;
         var MW = L.MW, MH = L.MH, VW = MW + 1, vR = L.vR, vG = L.vG, vB = L.vB, fallback = TX.flats.fels;
         var rx0 = dirX - plX, ry0 = dirY - plY, rx1 = dirX + plX, ry1 = dirY + plY;
-        var coneYk = Hv * 0.72;
+        var coneYk = Hv * 0.64;
         /* Boden und Decke */
         for (var y = 0; y < Hv; y++) {
           var p = y + 0.5 - hor, row = y * W;
@@ -3143,7 +3143,7 @@
               var tv = ((y + 0.5 - top) * vstep) | 0; if (tv > 63) tv = 63; else if (tv < 0) tv = 0;
               var c = tex[tv * 64 + tu];
               if ((c >>> 24) < 128) continue;
-              var cyw = (y - hor) / (Hv * 0.72), cone = 1.25 - Math.sqrt(coneX[x] + cyw * cyw); cone = cone < 0 ? 0 : cone > 1 ? 1 : cone;
+              var cyw = (y - hor) / (Hv * 0.64), cone = 1.25 - Math.sqrt(coneX[x] + cyw * cyw); cone = cone < 0 ? 0 : cone > 1 ? 1 : cone;
               var lamp = cone * ld * sd;
               buf[pi] = shade(c, lr + lamp, lgr + lamp * 0.95, lb + lamp * 0.82);
               pdep[pi] = dist;

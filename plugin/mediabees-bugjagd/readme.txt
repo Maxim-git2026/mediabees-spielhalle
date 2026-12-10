@@ -22,7 +22,7 @@ Spielhalle für die 404-Seite und für eine eigene Seite per Shortcode, mit Top-
 Versionsnummern: MAJOR.MINOR.PATCH. Neues Spiel oder neue Funktion = MINOR, reine Fehlerbehebung = PATCH.
 
 = 2.36.3 – 10.12.2026 =
-* BOOM 2026: Die Helmlampe leuchtet weiter (etwa 16 statt 10 Felder) und breiter, in dunklen Gängen sieht man deutlich mehr. Greller wird es dabei nicht.
+* BOOM 2026: Die Helmlampe leuchtet etwas weiter (etwa 12 statt 10 Felder) und etwas breiter, in dunklen Gängen sieht man mehr. Greller wird es dabei nicht.
 
 = 2.36.2 – 10.12.2026 =
 * BOOM 2026, 2. Sohle: Vor dem tiefen Wasser stehen jetzt Flutschotte (Stahltür mit Bullauge und Schild „Hochwasser gesperrt“). Sie gehen erst auf, wenn die passende Pumpe gelaufen ist.
